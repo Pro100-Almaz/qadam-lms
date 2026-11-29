@@ -19,9 +19,11 @@ const sizeClass = computed(() => (props.size === 'sm' ? 'h-6 w-6 text-theme-xs' 
 
 const toneClass = computed(() => {
   const g = grade.value
-  if (g === null) return 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+  // Empty is plain text, not a pill that reads as a disabled button.
+  if (g === null) return 'text-gray-400 dark:text-gray-500'
   if (g >= 5) return 'bg-success-100 text-success-700 dark:bg-success-500/10 dark:text-success-400'
-  if (g >= 4) return 'bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400'
+  // 4 is a good grade: light green, never the orange brand/warning tone.
+  if (g >= 4) return 'bg-success-50 text-success-600 dark:bg-success-500/5 dark:text-success-400'
   if (g >= 3) return 'bg-warning-100 text-warning-700 dark:bg-warning-500/10 dark:text-warning-400'
   return 'bg-error-100 text-error-700 dark:bg-error-500/10 dark:text-error-400'
 })

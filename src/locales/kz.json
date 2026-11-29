@@ -1359,9 +1359,7 @@
             "wellbeing": "Соңғы көңіл-күй",
             "classValue": "сынып {value}",
             "vsQuarter": "{quarter}-тоқсанмен салыстырғанда {delta}",
-            "vsClassPp": "сыныппен салыстырғанда {delta} п.п.",
             "absentCount": "қалған сабақ: {count}",
-            "overdueCount": "мерзімі өткен: {count}",
             "pendingCount": "орындалуда: {count}",
             "submittedOf": "{total} тапсырманың {submitted} тапсырылды",
             "noWellbeing": "Жазбалар әзірге жоқ",
@@ -1395,7 +1393,14 @@
                 "low_attendance": "Қатысу {rate}%, күтілетін деңгейден төмен.",
                 "overdue_homework": "Мерзімі өткен үй тапсырмасы: {count}.",
                 "wellbeing_drop": "Соңғы көңіл-күй бағасы төмен немесе төмендеген."
-            }
+            },
+            "overdue": "мерзімі өткен",
+            "forQuarter": "{quarter}-тоқсан",
+            "vsClassAbove": "сыныптан {delta}% жоғары",
+            "vsClassBelow": "сыныптан {delta}% төмен",
+            "vsClassSame": "сынып деңгейінде",
+            "showEmpty": "Бос жолдарды көрсету ({count})",
+            "hideEmpty": "Бос жолдарды жасыру"
         },
         "wellbeing": {
             "current": "Ағымдағы күйлер",

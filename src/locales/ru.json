@@ -1359,9 +1359,7 @@
             "wellbeing": "Последнее самочувствие",
             "classValue": "класс {value}",
             "vsQuarter": "{delta} к {quarter} четв.",
-            "vsClassPp": "{delta} п.п. к классу",
             "absentCount": "пропусков: {count}",
-            "overdueCount": "просрочено: {count}",
             "pendingCount": "в работе: {count}",
             "submittedOf": "сдано {submitted} из {total}",
             "noWellbeing": "Записей пока нет",
@@ -1395,7 +1393,14 @@
                 "low_attendance": "Посещаемость {rate}%, ниже ожидаемого уровня.",
                 "overdue_homework": "Просрочено домашних заданий: {count}.",
                 "wellbeing_drop": "Последняя оценка самочувствия низкая или снизилась."
-            }
+            },
+            "overdue": "просрочено",
+            "forQuarter": "за {quarter} четв.",
+            "vsClassAbove": "на {delta}% выше класса",
+            "vsClassBelow": "на {delta}% ниже класса",
+            "vsClassSame": "на уровне класса",
+            "showEmpty": "Показать пустые ({count})",
+            "hideEmpty": "Скрыть пустые"
         },
         "wellbeing": {
             "current": "Текущие состояния",

@@ -479,9 +479,7 @@ const menuGroups = computed<MenuGroup[]>(() => {
 
 const isActive = (path?: string) =>
   route.path === path
-  || (path === '/clubs' && route.path.startsWith('/clubs/'))
-  || (path === '/homeworks' && route.path.startsWith('/homeworks/'))
-  || (path === '/grading' && route.path.startsWith('/grading/'));
+  || (['/clubs', '/homeworks', '/grading', '/students'].includes(path ?? '') && route.path.startsWith(`${path}/`));
 
 const toggleSubmenu = (groupIndex: number, itemIndex: number) => {
   const key = `${groupIndex}-${itemIndex}`;

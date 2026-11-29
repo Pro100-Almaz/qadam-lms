@@ -1359,9 +1359,7 @@
             "wellbeing": "Latest wellbeing",
             "classValue": "class {value}",
             "vsQuarter": "{delta} vs Q{quarter}",
-            "vsClassPp": "{delta} pp vs class",
             "absentCount": "{count} absences",
-            "overdueCount": "{count} overdue",
             "pendingCount": "{count} pending",
             "submittedOf": "{submitted} of {total} submitted",
             "noWellbeing": "No entries yet",
@@ -1395,7 +1393,14 @@
                 "low_attendance": "Attendance is {rate}%, below the expected level.",
                 "overdue_homework": "{count} homework assignments are overdue.",
                 "wellbeing_drop": "Latest wellbeing score is low or has dropped."
-            }
+            },
+            "overdue": "overdue",
+            "forQuarter": "for Q{quarter}",
+            "vsClassAbove": "{delta}% above class",
+            "vsClassBelow": "{delta}% below class",
+            "vsClassSame": "on par with class",
+            "showEmpty": "Show empty ({count})",
+            "hideEmpty": "Hide empty"
         },
         "wellbeing": {
             "current": "Current states",

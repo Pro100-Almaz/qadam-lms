@@ -21,7 +21,36 @@
         {{ t('studentDetail.overview.unavailable') }}
       </p>
 
-      <!-- 1. Signal strip -->
+      <!-- 1. Needs attention: first thing a teacher sees -->
+      <section v-if="overview && attention.length" class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+        <h2 class="mb-3 text-theme-xl font-semibold text-gray-800 dark:text-white/90">{{ t('studentDetail.overview.attentionTitle') }}</h2>
+        <ul class="space-y-2">
+          <li v-for="(item, i) in attention" :key="i">
+            <component
+              :is="canGo(attentionTab[item.code]) ? 'button' : 'div'"
+              v-bind="canGo(attentionTab[item.code]) ? { type: 'button', onClick: () => emit('navigate', attentionTab[item.code]) } : {}"
+              class="flex w-full items-start gap-3 rounded-lg px-4 py-3 text-left text-theme-sm transition-colors focus-visible:outline-2 focus-visible:outline-brand-500"
+              :class="[
+                item.severity === 'critical'
+                  ? 'bg-error-50 text-error-700 dark:bg-error-500/10 dark:text-error-400'
+                  : 'bg-warning-50 text-warning-700 dark:bg-warning-500/10 dark:text-warning-400',
+                canGo(attentionTab[item.code])
+                  ? (item.severity === 'critical' ? 'hover:bg-error-100' : 'hover:bg-warning-100')
+                  : '',
+              ]"
+            >
+              <component :is="item.severity === 'critical' ? CircleAlert : TriangleAlert" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span class="min-w-0">
+                <span class="font-semibold">{{ t(`studentDetail.overview.severity.${item.severity}`) }}.</span>
+                {{ attentionText(item) }}
+                <span v-if="item.subject_name" class="block text-theme-xs opacity-80">{{ item.subject_name }}</span>
+              </span>
+            </component>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 2. Signal strip -->
       <section
         v-if="overview"
         :aria-label="t('studentDetail.overview.signals')"
@@ -70,13 +99,21 @@
         >
           <header class="mb-3 flex items-center justify-between gap-3">
             <h2 class="text-theme-xl font-semibold text-gray-800 dark:text-white/90">{{ t('studentDetail.overview.trajectory') }}</h2>
-            <button type="button" :class="toggleClass" :aria-pressed="trajectoryTable" @click="trajectoryTable = !trajectoryTable">
+            <button v-if="trajectoryPoints.length >= 2" type="button" :class="toggleClass" :aria-pressed="trajectoryTable" @click="trajectoryTable = !trajectoryTable">
               {{ trajectoryTable ? t('studentDetail.overview.showChart') : t('studentDetail.overview.showTable') }}
             </button>
           </header>
-          <div v-if="!hasTrajectory" class="flex h-[320px] items-center justify-center text-theme-sm text-gray-500 dark:text-gray-400">
+          <p v-if="!hasTrajectory" class="text-theme-sm text-gray-500 dark:text-gray-400">
             {{ t('studentDetail.overview.noQuarterData') }}
-          </div>
+          </p>
+          <!-- One quarter is a number, not a line -->
+          <p v-else-if="trajectoryPoints.length < 2" class="text-theme-sm text-gray-600 dark:text-gray-400">
+            <template v-for="q in trajectoryPoints" :key="q.quarter">
+              {{ t('studentDetail.common.quarterShort', { n: q.quarter }) }}:
+              <span class="text-theme-xl font-semibold tabular-nums text-gray-800 dark:text-white/90">{{ fmt(q.average) }}</span>
+              <span v-if="q.class_average !== null"> · {{ t('studentDetail.overview.classValue', { value: fmt(q.class_average) }) }}</span>
+            </template>
+          </p>
           <VueApexCharts v-else-if="!trajectoryTable" type="line" height="320" :options="lineOptions" :series="lineSeries" />
           <table v-else class="w-full text-theme-sm">
             <thead>
@@ -102,7 +139,7 @@
         >
           <header class="mb-3 flex items-center justify-between gap-3">
             <h2 class="text-theme-xl font-semibold text-gray-800 dark:text-white/90">
-              {{ t('studentDetail.overview.radar', { quarter }) }}
+              {{ t('studentDetail.overview.radar', { quarter: radarQuarter }) }}
             </h2>
             <button type="button" :class="toggleClass" :aria-pressed="radarTable" @click="radarTable = !radarTable">
               {{ radarTable ? t('studentDetail.overview.showChart') : t('studentDetail.overview.showTable') }}
@@ -133,9 +170,14 @@
 
       <!-- 3. Report card -->
       <section class="rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-        <h2 class="px-5 pb-2 pt-5 text-theme-xl font-semibold text-gray-800 dark:text-white/90">
-          {{ t('studentDetail.overview.reportCard') }}
-        </h2>
+        <header class="flex items-center justify-between gap-3 px-5 pb-2 pt-5">
+          <h2 class="text-theme-xl font-semibold text-gray-800 dark:text-white/90">
+            {{ t('studentDetail.overview.reportCard') }}
+          </h2>
+          <button v-if="emptyRowCount" type="button" :class="toggleClass" :aria-pressed="showEmpty" @click="showEmpty = !showEmpty">
+            {{ showEmpty ? t('studentDetail.overview.hideEmpty') : t('studentDetail.overview.showEmpty', { count: emptyRowCount }) }}
+          </button>
+        </header>
         <p v-if="!hasGrades" class="px-5 pb-8 pt-2 text-theme-sm text-gray-500 dark:text-gray-400">
           {{ t('studentDetail.overview.empty') }}
         </p>
@@ -155,12 +197,12 @@
                   {{ t('studentDetail.common.quarterShort', { n: q }) }}
                 </th>
                 <th scope="col" class="px-3 py-3 text-center font-medium">{{ t('studentDetail.overview.final') }}</th>
-                <th scope="col" class="px-5 py-3 text-center font-medium">{{ t('studentDetail.overview.trend') }}</th>
+                <th v-if="hasTrend" scope="col" class="px-5 py-3 text-center font-medium">{{ t('studentDetail.overview.trend') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr
-                v-for="row in rows"
+                v-for="row in visibleRows"
                 :key="row.name"
                 class="border-b border-gray-100 last:border-0 dark:border-gray-800"
                 :class="row.id !== null ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5' : ''"
@@ -183,13 +225,13 @@
                 >
                   <GradeChip :value="row.quarters[q - 1]" size="sm" />
                 </td>
-                <td class="px-3 py-2 text-center">
-                  <span class="inline-flex items-center gap-1.5">
-                    <GradeChip :value="row.final" size="sm" />
-                    <span v-if="row.final" class="text-theme-xs tabular-nums text-gray-500 dark:text-gray-400">{{ fmt(row.final) }}</span>
-                  </span>
+                <td
+                  class="px-3 py-2 text-center tabular-nums"
+                  :class="row.final ? 'font-semibold text-gray-800 dark:text-white/90' : 'text-gray-400 dark:text-gray-500'"
+                >
+                  {{ fmt(row.final) }}
                 </td>
-                <td class="px-5 py-2 text-center text-theme-sm text-gray-700 dark:text-gray-300">
+                <td v-if="hasTrend" class="px-5 py-2 text-center text-theme-sm text-gray-700 dark:text-gray-300">
                   <template v-if="row.trend">
                     <span aria-hidden="true">{{ row.trend === 'up' ? '▲' : row.trend === 'down' ? '▼' : '=' }}</span>
                     <span class="sr-only">{{ t(`studentDetail.overview.dir.${row.trend}`) }}</span>
@@ -202,34 +244,6 @@
         </div>
       </section>
 
-      <!-- 4. Needs attention -->
-      <section v-if="overview && attention.length" class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-        <h2 class="mb-3 text-theme-xl font-semibold text-gray-800 dark:text-white/90">{{ t('studentDetail.overview.attentionTitle') }}</h2>
-        <ul class="space-y-2">
-          <li v-for="(item, i) in attention" :key="i">
-            <component
-              :is="canGo(attentionTab[item.code]) ? 'button' : 'div'"
-              v-bind="canGo(attentionTab[item.code]) ? { type: 'button', onClick: () => emit('navigate', attentionTab[item.code]) } : {}"
-              class="flex w-full items-start gap-3 rounded-lg px-4 py-3 text-left text-theme-sm transition-colors focus-visible:outline-2 focus-visible:outline-brand-500"
-              :class="[
-                item.severity === 'critical'
-                  ? 'bg-error-50 text-error-700 dark:bg-error-500/10 dark:text-error-400'
-                  : 'bg-warning-50 text-warning-700 dark:bg-warning-500/10 dark:text-warning-400',
-                canGo(attentionTab[item.code])
-                  ? (item.severity === 'critical' ? 'hover:bg-error-100' : 'hover:bg-warning-100')
-                  : '',
-              ]"
-            >
-              <component :is="item.severity === 'critical' ? CircleAlert : TriangleAlert" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span class="min-w-0">
-                <span class="font-semibold">{{ t(`studentDetail.overview.severity.${item.severity}`) }}.</span>
-                {{ attentionText(item) }}
-                <span v-if="item.subject_name" class="block text-theme-xs opacity-80">{{ item.subject_name }}</span>
-              </span>
-            </component>
-          </li>
-        </ul>
-      </section>
     </template>
   </div>
 </template>
@@ -318,6 +332,12 @@ watch(() => [props.studentId, props.quarter], load)
 const fmt = (v: number | null | undefined) => (v === null || v === undefined || v === 0 ? '—' : v.toFixed(1))
 const round1 = (v: number) => Math.round(v * 10) / 10
 
+const daysSince = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000))
+function ago(days: number) {
+  const rtf = new Intl.RelativeTimeFormat(currentIntlLocale(), { numeric: 'auto' })
+  return days >= 14 ? rtf.format(-Math.floor(days / 7), 'week') : rtf.format(-days, 'day')
+}
+
 function dirOf(delta: number): Dir {
   const d = round1(delta)
   return d > 0 ? 'up' : d < 0 ? 'down' : 'same'
@@ -349,7 +369,12 @@ const rows = computed<Row[]>(() => {
   })
 })
 
-const hasGrades = computed(() => rows.value.some((r) => r.final || r.quarters.some(Boolean)))
+const isEmptyRow = (r: Row) => !r.final && !r.quarters.some(Boolean)
+const hasGrades = computed(() => rows.value.some((r) => !isEmptyRow(r)))
+const emptyRowCount = computed(() => rows.value.filter(isEmptyRow).length)
+const showEmpty = ref(false)
+const visibleRows = computed(() => (showEmpty.value ? rows.value : rows.value.filter((r) => !isEmptyRow(r))))
+const hasTrend = computed(() => rows.value.some((r) => r.trend))
 
 function openRow(row: Row) {
   if (row.id !== null) emit('open-subject', row.id)
@@ -371,8 +396,16 @@ const facts = computed<Fact[]>(() => {
   const g = o.grades
   const prevQ = props.quarter - 1
 
+  // Current quarter not graded yet: show the latest quarter that is, and say which.
+  const fallback = g.average === null
+    ? [...g.by_quarter].reverse().find((q) => q.quarter < props.quarter && q.average !== null)
+    : undefined
+  const gradeAvg = fallback ? fallback.average : g.average
+  const gradeClass = fallback ? fallback.class_average : g.class_average
+
   const gradeDetails: Fact['details'] = []
-  if (g.class_average !== null) gradeDetails.push({ text: t('studentDetail.overview.classValue', { value: g.class_average.toFixed(1) }) })
+  if (fallback) gradeDetails.push({ text: t('studentDetail.overview.forQuarter', { quarter: fallback.quarter }) })
+  if (gradeClass !== null) gradeDetails.push({ text: t('studentDetail.overview.classValue', { value: gradeClass.toFixed(1) }) })
   if (g.average !== null && g.previous_quarter_average !== null && prevQ >= 1) {
     const delta = g.average - g.previous_quarter_average
     gradeDetails.push({
@@ -385,21 +418,20 @@ const facts = computed<Fact[]>(() => {
   const attDetails: Fact['details'] = []
   if (a.class_rate !== null) attDetails.push({ text: t('studentDetail.overview.classValue', { value: `${Math.round(a.class_rate)}%` }) })
   if (a.rate !== null && a.class_rate !== null) {
-    const delta = a.rate - a.class_rate
-    attDetails.push({
-      dir: dirOf(delta),
-      text: t('studentDetail.overview.vsClassPp', { delta: Math.abs(Math.round(delta)) }),
-    })
+    const delta = Math.round(a.rate) - Math.round(a.class_rate)
+    const key = delta > 0 ? 'vsClassAbove' : delta < 0 ? 'vsClassBelow' : 'vsClassSame'
+    attDetails.push({ text: t(`studentDetail.overview.${key}`, { delta: Math.abs(delta) }) })
   }
 
   const h = o.homework
   const w = o.wellbeing.latest
+  const wDays = w ? daysSince(w.time_added) : 0
 
   return [
     {
       tab: 'grades',
       label: t('studentDetail.overview.average'),
-      value: fmt(g.average),
+      value: fmt(gradeAvg),
       dots: null,
       details: gradeDetails,
     },
@@ -413,10 +445,11 @@ const facts = computed<Fact[]>(() => {
     {
       tab: 'homeworks',
       label: t('studentDetail.overview.homework'),
-      value: t('studentDetail.overview.overdueCount', { count: h.overdue }),
+      value: String(h.overdue),
       valueClass: h.overdue > 0 ? '!text-error-600 dark:!text-error-400' : '',
       dots: null,
       details: [
+        { text: t('studentDetail.overview.overdue') },
         { text: t('studentDetail.overview.pendingCount', { count: h.pending }) },
         { text: t('studentDetail.overview.submittedOf', { submitted: h.submitted, total: h.total }) },
       ],
@@ -425,9 +458,11 @@ const facts = computed<Fact[]>(() => {
       tab: 'wellbeing',
       label: t('studentDetail.overview.wellbeing'),
       value: w ? `${w.score}/5` : '—',
+      // Older than two weeks: still shown, but visibly not current.
+      valueClass: wDays > 14 ? 'opacity-50' : '',
       dots: w ? Math.round(w.score) : null,
       details: w
-        ? [{ text: w.name }, { text: new Intl.DateTimeFormat(currentIntlLocale()).format(new Date(w.time_added)) }]
+        ? [{ text: w.name }, { text: ago(wDays) }]
         : [{ text: t('studentDetail.overview.noWellbeing') }],
     },
   ]
@@ -436,6 +471,7 @@ const facts = computed<Fact[]>(() => {
 // ─── Charts ───────────────────────────────────────────────────────────────────
 const quarterRows = computed(() => overview.value?.grades.by_quarter ?? [])
 const hasTrajectory = computed(() => quarterRows.value.some((q) => q.average !== null || q.class_average !== null))
+const trajectoryPoints = computed(() => quarterRows.value.filter((q) => q.average !== null))
 
 const lineSeries = computed(() => [
   { name: t('studentDetail.overview.student'), data: quarterRows.value.map((q) => q.average) },
@@ -464,12 +500,18 @@ const lineOptions = computed(() => ({
   tooltip: { theme: chrome.value.tooltip, y: { formatter: (v: number | null) => (v === null ? '' : v.toFixed(1)) } },
 }))
 
+/** Current quarter, or the latest earlier one with grades while the current one is still empty. */
+const radarQuarter = computed(() => {
+  for (let q = props.quarter; q >= 1; q--) if (rows.value.some((r) => r.quarters[q - 1])) return q
+  return props.quarter
+})
+
 const radarSubjects = computed(() =>
   rows.value
     .map((r) => ({
       name: r.name,
-      grade: r.quarters[props.quarter - 1],
-      classMean: props.subjectQuarterGrades[String(props.quarter)]?.[r.name]?.class_mean ?? null,
+      grade: r.quarters[radarQuarter.value - 1],
+      classMean: props.subjectQuarterGrades[String(radarQuarter.value)]?.[r.name]?.class_mean ?? null,
     }))
     .filter((s) => s.grade),
 )
@@ -534,5 +576,9 @@ const attention = computed(() =>
 )
 
 const attentionText = (item: AttentionItem) =>
-  t(`studentDetail.overview.attention.${item.code}`, { ...item.params, subject: item.subject_name ?? '' })
+  t(`studentDetail.overview.attention.${item.code}`, {
+    // Same rounding as the cards above (52%, not 51.7%).
+    ...Object.fromEntries(Object.entries(item.params).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v) : v])),
+    subject: item.subject_name ?? '',
+  })
 </script>
