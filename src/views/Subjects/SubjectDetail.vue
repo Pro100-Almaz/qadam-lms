@@ -86,36 +86,60 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 self-start">
-            <!-- This subject's classes against the topics they were marked on —
-                 the gradebook below, charted. It follows the class-group chips
-                 above, so the grid opens on whichever class is being read. -->
-            <StatisticsButton
-              v-if="statisticsOfferings.length"
-              kind="topics"
-              :offerings="statisticsOfferings"
-              :default-offering-id="activeOfferingId"
-            />
-
-            <!-- Create Homework — teachers only, the homework routes are not open to admins -->
+          <!-- Page actions, behind one menu — the same shape as AssignmentsList's header. -->
+          <div v-if="hasActions" ref="actionsRoot" class="relative shrink-0 self-start">
             <button
-              v-if="canAddHomework"
-              @click="goToCreateHomework"
-              class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-theme-xs transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-white/5"
+              type="button"
+              class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-white/5"
+              :aria-label="$t('common.actions')"
+              aria-haspopup="menu"
+              :aria-expanded="actionsOpen"
+              @click="actionsOpen = !actionsOpen"
             >
-              <NotebookPen class="h-4 w-4" />
-              {{ $t('homeworks.create') }}
+              <MoreVertical class="h-5 w-5" />
             </button>
-
-            <!-- Add Lesson button (admin + teacher only) -->
-            <button
-              v-if="canAddLesson"
-              @click="openAddLessonModal"
-              class="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-700 transition"
+            <div
+              v-if="actionsOpen"
+              class="absolute right-0 z-30 mt-2 w-56 rounded-lg border border-gray-200 bg-white py-1 shadow-theme-md dark:border-gray-700 dark:bg-gray-900"
+              role="menu"
             >
-              <Plus class="h-4 w-4" />
-              {{ $t('subjects.addLesson') }}
-            </button>
+              <!-- Add Lesson (admin + teacher only) -->
+              <button
+                v-if="canAddLesson"
+                type="button"
+                role="menuitem"
+                class="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-brand-600 hover:bg-gray-50 dark:text-brand-400 dark:hover:bg-white/5"
+                @click="runAction(openAddLessonModal)"
+              >
+                <Plus class="h-4 w-4" /> {{ $t('subjects.addLesson') }}
+              </button>
+              <!-- Create Homework — teachers only, the homework routes are not open to admins -->
+              <button
+                v-if="canAddHomework"
+                type="button"
+                role="menuitem"
+                class="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5"
+                @click="runAction(goToCreateHomework)"
+              >
+                <NotebookPen class="h-4 w-4" /> {{ $t('homeworks.create') }}
+              </button>
+              <div
+                v-if="(canAddLesson || canAddHomework) && statisticsOfferings.length"
+                class="my-1 border-t border-gray-100 dark:border-gray-800"
+              ></div>
+              <!-- This subject's classes against the topics they were marked on —
+                   the gradebook below, charted. It follows the class-group chips
+                   above, so the grid opens on whichever class is being read. -->
+              <button
+                v-if="statisticsOfferings.length"
+                type="button"
+                role="menuitem"
+                class="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5"
+                @click="runAction(() => (statisticsOpen = true))"
+              >
+                <ChartColumnBig class="h-4 w-4" /> {{ $t('statistics.button') }}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -280,7 +304,7 @@
                   </thead>
                   <tbody>
                     <tr
-                      v-for="student in grades.top_grades"
+                      v-for="student in pagedGradebookStudents"
                       :key="student.student_id"
                       class="border-b border-gray-100 last:border-0 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors"
                     >
@@ -309,6 +333,18 @@
                   </tbody>
                 </table>
               </div>
+              <div
+                v-if="grades.top_grades.length > gradebookPageSizes[0]"
+                class="border-t border-gray-200 px-5 py-3 dark:border-gray-800"
+              >
+                <Pagination
+                  :total="grades.top_grades.length"
+                  v-model:current-page="gradebookPage"
+                  :page-size="gradebookPageSize"
+                  :page-sizes="gradebookPageSizes"
+                  @update:page-size="setGradebookPageSize"
+                />
+              </div>
             </div>
 
             <!-- Empty grades state -->
@@ -335,13 +371,13 @@
               </div>
               <ul class="divide-y divide-gray-100 dark:divide-gray-800">
                 <li
-                  v-for="(student, idx) in sortedTopGrades"
+                  v-for="(student, idx) in pagedTopStudents"
                   :key="student.student_id"
                   class="flex items-center gap-3 px-5 py-3"
                 >
-                  <!-- Rank -->
-                  <span :class="['flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold', rankBadgeClass(idx)]">
-                    {{ idx + 1 }}
+                  <!-- Rank — across the whole list, not within the page -->
+                  <span :class="['flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold', rankBadgeClass(topStudentsOffset + idx)]">
+                    {{ topStudentsOffset + idx + 1 }}
                   </span>
                   <!-- Name -->
                   <span class="flex-1 truncate text-sm text-gray-800 dark:text-white/90">
@@ -353,6 +389,36 @@
                   </span>
                 </li>
               </ul>
+              <!-- Compact pager: the full Pagination control doesn't fit a 280px column -->
+              <div
+                v-if="topStudentsPageCount > 1"
+                class="flex items-center justify-between border-t border-gray-200 px-5 py-2.5 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400"
+              >
+                <span>
+                  {{ topStudentsOffset + 1 }}–{{ topStudentsOffset + pagedTopStudents.length }}
+                  / {{ sortedTopGrades.length }}
+                </span>
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    @click="topStudentsPage--"
+                    :disabled="topStudentsPage <= 1"
+                    :aria-label="$t('pagination.previous')"
+                    class="flex h-7 w-7 items-center justify-center rounded-lg border border-gray-300 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:hover:bg-white/5"
+                  >
+                    <ChevronLeft class="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    @click="topStudentsPage++"
+                    :disabled="topStudentsPage >= topStudentsPageCount"
+                    :aria-label="$t('pagination.next')"
+                    class="flex h-7 w-7 items-center justify-center rounded-lg border border-gray-300 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:hover:bg-white/5"
+                  >
+                    <ChevronRight class="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
             </div>
 
             <!-- Subject info card -->
@@ -390,6 +456,14 @@
       </template>
     </div>
 
+
+    <!-- Opened from the actions menu; lives out here because the menu closes. -->
+    <ClassStatisticsModal
+      :open="statisticsOpen"
+      :offerings="statisticsOfferings"
+      :default-offering-id="activeOfferingId"
+      @close="statisticsOpen = false"
+    />
 
     <!-- Add Lesson Modal -->
     <Teleport to="body">
@@ -530,7 +604,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import axios from 'axios'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -549,11 +623,15 @@ import {
   Copy,
   NotebookPen,
   X,
+  ChevronLeft,
+  ChevronRight,
+  MoreVertical,
+  ChartColumnBig,
 } from 'lucide-vue-next'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import Breadcrumb from '@/components/ui/Breadcrumb.vue'
-import StatisticsButton from '@/components/analytics/StatisticsButton.vue'
-import type { StatisticsOfferingOption } from '@/components/analytics/ClassStatisticsModal.vue'
+import Pagination from '@/components/ui/Pagination.vue'
+import ClassStatisticsModal, { type StatisticsOfferingOption } from '@/components/analytics/ClassStatisticsModal.vue'
 import { getSubjectDetailApi, getSubjectGradesApi } from '@/api/subjects'
 import { createLessonApi, copyLessonApi, getLessonDetailApi } from '@/api/lessons'
 import { useAuth } from '@/composables/useAuth'
@@ -618,6 +696,39 @@ const canAddLesson = computed(() =>
 const canAddHomework = computed(() =>
   activeRoles.value.some((role) => ['teacher', 'homeroom_teacher'].includes(role))
 )
+
+// ── Page actions menu ──────────────────────────────────────────────────────────
+
+const statisticsOpen = ref(false)
+const actionsOpen = ref(false)
+const actionsRoot = ref<HTMLElement | null>(null)
+const hasActions = computed(() =>
+  canAddLesson.value || canAddHomework.value || statisticsOfferings.value.length > 0
+)
+
+function runAction(action: () => void) {
+  actionsOpen.value = false
+  action()
+}
+
+/** A click anywhere but the menu, or Escape, closes it. */
+function onDocumentPointer(event: MouseEvent) {
+  if (actionsOpen.value && !actionsRoot.value?.contains(event.target as Node)) actionsOpen.value = false
+}
+
+function onDocumentKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') actionsOpen.value = false
+}
+
+onMounted(() => {
+  document.addEventListener('mousedown', onDocumentPointer)
+  document.addEventListener('keydown', onDocumentKey)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('mousedown', onDocumentPointer)
+  document.removeEventListener('keydown', onDocumentKey)
+})
 
 /** Opens the homework form with this subject preselected. */
 function goToCreateHomework() {
@@ -751,15 +862,20 @@ async function fetchDetail() {
   }
 }
 
+// Quarter and class chips can be clicked faster than the API answers; only the
+// latest request may write `grades`, so an older one can't land on top of it.
+let gradesRequestId = 0
+
 async function fetchGrades(classGroupId: number, quarter: number) {
+  const requestId = ++gradesRequestId
   loadingGrades.value = true
   try {
     const { data } = await getSubjectGradesApi(subjectId.value, { quarter, class_group_id: classGroupId })
-    grades.value = data
+    if (requestId === gradesRequestId) grades.value = data
   } catch {
-    grades.value = null
+    if (requestId === gradesRequestId) grades.value = null
   } finally {
-    loadingGrades.value = false
+    if (requestId === gradesRequestId) loadingGrades.value = false
   }
 }
 
@@ -773,7 +889,8 @@ async function selectQuarter(q: number) {
   grades.value = null
   subject.value = null
   await fetchDetail()
-  if (activeClassGroup.value) await fetchGrades(activeClassGroup.value, activeQuarter.value)
+  // `0` is the all-classes view, which is a real fetch too — not "skip".
+  await fetchGrades(activeClassGroup.value, activeQuarter.value)
 }
 
 // ── Computed helpers ───────────────────────────────────────────────────────────
@@ -816,6 +933,42 @@ const statsCards = computed(() => {
 const sortedTopGrades = computed(() => {
   if (!grades.value) return []
   return [...grades.value.top_grades].sort((a, b) => b.grade - a.grade)
+})
+
+// ── Client-side pagination ─────────────────────────────────────────────────────
+// `/subjects/<id>/grades/` returns every student at once, so both lists page
+// over what's already loaded. Each list keeps its own page.
+
+const gradebookPageSizes = [10, 25, 50]
+const gradebookPage = ref(1)
+const gradebookPageSize = ref(25)
+
+const pagedGradebookStudents = computed(() => {
+  const students = grades.value?.top_grades ?? []
+  const start = (gradebookPage.value - 1) * gradebookPageSize.value
+  return students.slice(start, start + gradebookPageSize.value)
+})
+
+function setGradebookPageSize(size: number) {
+  gradebookPageSize.value = size
+  gradebookPage.value = 1
+}
+
+const TOP_STUDENTS_PAGE_SIZE = 10
+const topStudentsPage = ref(1)
+
+const topStudentsPageCount = computed(() =>
+  Math.max(1, Math.ceil(sortedTopGrades.value.length / TOP_STUDENTS_PAGE_SIZE))
+)
+const topStudentsOffset = computed(() => (topStudentsPage.value - 1) * TOP_STUDENTS_PAGE_SIZE)
+const pagedTopStudents = computed(() =>
+  sortedTopGrades.value.slice(topStudentsOffset.value, topStudentsOffset.value + TOP_STUDENTS_PAGE_SIZE)
+)
+
+// A new quarter or class is a different list — start both back on page 1.
+watch(grades, () => {
+  gradebookPage.value = 1
+  topStudentsPage.value = 1
 })
 
 // lesson_avgs: Record<lessonId, Record<studentId, grade>>

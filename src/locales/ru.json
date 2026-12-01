@@ -1196,7 +1196,9 @@
     },
     "pagination": {
         "show": "Показать",
-        "ofTotal": "из {total} записей"
+        "ofTotal": "из {total} записей",
+        "previous": "Предыдущая страница",
+        "next": "Следующая страница"
     },
     "teacherDashboard": {
         "welcome": "Добро пожаловать, {name}",

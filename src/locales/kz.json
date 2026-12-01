@@ -1196,7 +1196,9 @@
     },
     "pagination": {
         "show": "Бетте",
-        "ofTotal": "· барлығы {total} жазба"
+        "ofTotal": "· барлығы {total} жазба",
+        "previous": "Алдыңғы бет",
+        "next": "Келесі бет"
     },
     "teacherDashboard": {
         "welcome": "Қош келдіңіз, {name}",

@@ -1196,7 +1196,9 @@
     },
     "pagination": {
         "show": "Show",
-        "ofTotal": "of {total} entries"
+        "ofTotal": "of {total} entries",
+        "previous": "Previous page",
+        "next": "Next page"
     },
     "teacherDashboard": {
         "welcome": "Welcome, {name}",
