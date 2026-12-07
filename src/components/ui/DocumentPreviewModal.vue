@@ -154,6 +154,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
+import axios from 'axios'
 import api from '@/api/client'
 import {
   File,
@@ -254,11 +255,17 @@ function revokeBlobUrl() {
   }
 }
 
+function attachmentClient(url: string) {
+  // MinIO authenticates presigned requests through the URL, even on the API host.
+  return new URL(url, window.location.href).searchParams.has('X-Amz-Signature') ? axios : api
+}
+
 async function ensureBlobUrl(): Promise<string | null> {
   if (blobUrl.value) return blobUrl.value
   if (!props.attachment) return null
   try {
-    const { data } = await api.get<Blob>(props.attachment.file, { responseType: 'blob' })
+    const url = props.attachment.file
+    const { data } = await attachmentClient(url).get<Blob>(url, { responseType: 'blob' })
     blobUrl.value = URL.createObjectURL(data)
     return blobUrl.value
   } catch {
@@ -268,7 +275,7 @@ async function ensureBlobUrl(): Promise<string | null> {
 
 async function fetchText(url: string) {
   try {
-    const { data } = await api.get(url, { responseType: 'text', transformResponse: [(d) => d] })
+    const { data } = await attachmentClient(url).get(url, { responseType: 'text', transformResponse: [(d) => d] })
     const raw = String(data)
     const lines = raw.split('\n')
     if (lines.length > 500) {
