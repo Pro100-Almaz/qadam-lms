@@ -394,7 +394,7 @@ const menuGroups = computed<MenuGroup[]>(() => {
   if (isAdmin.value || isTeacher.value) {
     managementItems.push({
       icon: BookOpen,
-      name: t("nav.subjects"),
+      name: "APM",
       subItems: [
         { name: t("nav.subjectsActive"), path: "/subjects/active" },
         { name: t("nav.subjectsProcessing"), path: "/subjects/processing" },

@@ -43,7 +43,7 @@
         "clubs": "Үйірмелер",
         "attendance": "Сабаққа қатысу",
         "scheduleBuilder": "Кесте құрастырушы",
-        "lessonItems": "Сабақтар",
+        "lessonItems": "Журнал",
         "homeworks": "Үй тапсырмалары",
         "grading": "Бағалар",
         "timetable": "Сабақ кестесі",
@@ -276,7 +276,7 @@
         "registerSuccess": "{name} пайдаланушысы сәтті тіркелді",
         "fixErrors": "Төмендегі қателерді түзетіп, қайта көріңіз",
         "roles": {
-            "admin": "Әкімші",
+            "admin": "Админ",
             "teacher": "Мұғалім",
             "homeroomTeacher": "Сынып жетекшісі",
             "student": "Оқушы",
