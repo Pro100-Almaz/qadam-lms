@@ -118,14 +118,15 @@
         <p v-if="!loading && rows.length === 0" class="px-4 py-10 text-center text-theme-sm text-gray-500 dark:text-gray-400">
           {{ nameFilter ? t('studentDetail.wellbeing.emptyFiltered') : t('studentDetail.wellbeing.emptyHistory') }}
         </p>
-        <Pagination
-          v-if="total > 0"
-          v-model:current-page="page"
-          v-model:page-size="pageSize"
-          :total="total"
-          :page-sizes="[10, 20, 50]"
-        />
       </div>
+
+      <Pagination
+        v-if="!error && total > 0"
+        v-model:current-page="page"
+        v-model:page-size="pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50]"
+      />
     </section>
 
     <!-- Add modal -->

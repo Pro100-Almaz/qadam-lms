@@ -13,10 +13,10 @@
           <template v-if="canGenerateReport" #actions>
             <button
               type="button"
-              class="flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-theme-sm font-medium text-white transition-colors hover:bg-brand-700"
+              class="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-theme-sm font-medium text-white transition-colors hover:bg-brand-700 sm:min-h-0"
               @click="body?.openGenerate()"
             >
-              <Sparkles class="h-4 w-4" aria-hidden="true" />
+              <Sparkles class="size-4 shrink-0" aria-hidden="true" />
               {{ t('studentDetail.page.generateReport') }}
             </button>
           </template>

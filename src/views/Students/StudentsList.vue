@@ -108,7 +108,7 @@
                   {{ $t('students.class') }}
                 </th>
                 <th class="px-5 py-3.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
-                  {{ $t('students.yearOfEducation') }}
+                  {{ $t(auth.isAdmin ? 'parents.lastSeen' : 'students.yearOfEducation') }}
                 </th>
                 <th class="px-5 py-3.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
                   {{ $t('common.actions') }}
@@ -153,7 +153,8 @@
                 </td>
                 <td class="px-5 py-4">
                   <span class="text-sm text-gray-700 dark:text-gray-300">
-                    {{ student.current_class_group?.academic_year?.year || '—' }}
+                    <LastSeenAt v-if="auth.isAdmin" :value="student.last_seen_at ?? null" />
+                    <template v-else>{{ student.current_class_group?.academic_year?.year || '—' }}</template>
                   </span>
                 </td>
                 <td class="px-5 py-4 text-right">
@@ -219,6 +220,8 @@ import {
   Eye,
   Pencil,
 } from 'lucide-vue-next'
+import { useAuthStore } from '@/stores/auth'
+import LastSeenAt from '@/components/common/LastSeenAt.vue'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import { getAllStudentsApi } from '@/api/students'
@@ -226,6 +229,7 @@ import { getAcademicYearsApi, getClassGroupsApi } from '@/api/academic'
 import type { Student } from '@/types/student'
 import type { AcademicYear, ClassGroup } from '@/types/academic'
 
+const auth = useAuthStore()
 const router = useRouter()
 
 const students = ref<Student[]>([])

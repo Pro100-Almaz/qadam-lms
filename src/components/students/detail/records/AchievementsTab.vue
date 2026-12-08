@@ -86,8 +86,15 @@
           {{ hasFilter ? t('studentDetail.achievements.emptyFiltered') : canEdit ? t('studentDetail.achievements.emptyCanEdit') : t('studentDetail.achievements.empty') }}
         </p>
       </div>
-      <Pagination v-if="total > 0" v-model:current-page="page" v-model:page-size="pageSize" :total="total" :page-sizes="[10, 20, 50]" />
     </div>
+
+    <Pagination
+      v-if="!error && total > 0"
+      v-model:current-page="page"
+      v-model:page-size="pageSize"
+      :total="total"
+      :page-sizes="[10, 20, 50]"
+    />
 
     <!-- Add modal -->
     <Modal v-if="showAdd" :full-screen-backdrop="true" @close="closeAdd">

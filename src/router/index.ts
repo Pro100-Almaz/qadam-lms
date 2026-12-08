@@ -18,6 +18,8 @@ const adminRoles: UserRole[] = ['admin', 'supervisor', 'principal']
 const clubRoles: UserRole[] = ['clubmanager']
 const teacherRoles: UserRole[] = ['teacher', 'homeroom_teacher']
 
+const adminPlaceholder = () => import('../views/Admin/AdminPlaceholder.vue')
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   scrollBehavior(to, from, savedPosition) {
@@ -54,6 +56,43 @@ const router = createRouter({
       name: '404 Error',
       component: () => import('../views/Errors/FourZeroFour.vue'),
       meta: { titleKey: 'pageTitles.notFound', guest: true },
+    },
+
+    {
+      path: '/admin/subjects',
+      name: 'AdminSubjects',
+      component: adminPlaceholder,
+      meta: { titleKey: 'nav.subjects', roles: adminRoles },
+    },
+    {
+      path: '/admin/analytics',
+      name: 'AdminAnalytics',
+      component: adminPlaceholder,
+      meta: { titleKey: 'nav.analytics', roles: adminRoles },
+    },
+    {
+      path: '/admin/users/parents',
+      name: 'AdminParents',
+      component: () => import('../views/Admin/ParentDirectory.vue'),
+      meta: { titleKey: 'nav.parent', roles: adminRoles },
+    },
+    {
+      path: '/admin/users/parents/:userId',
+      name: 'AdminParentProfile',
+      component: () => import('../views/Admin/ParentProfile.vue'),
+      meta: { titleKey: 'parents.profile', roles: adminRoles },
+    },
+    {
+      path: '/admin/class-groups/enrollment',
+      name: 'AdminClassEnrollment',
+      component: adminPlaceholder,
+      meta: { titleKey: 'nav.enrollment', roles: adminRoles },
+    },
+    {
+      path: '/admin/class-groups/subjects',
+      name: 'AdminClassSubjects',
+      component: adminPlaceholder,
+      meta: { titleKey: 'nav.classGroupSubjects', roles: adminRoles },
     },
 
     // Protected routes — Subjects (staff only)

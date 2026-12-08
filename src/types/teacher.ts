@@ -3,6 +3,7 @@ import type { Subject } from './subject'
 import type { TeachingAssignment } from './teachingAssignment'
 
 export interface Teacher {
+  last_seen_at?: string | null
   id: number
   user: User
   gender: string

@@ -71,15 +71,17 @@
             </tbody>
           </table>
         </div>
-        <Pagination
-          :total="total"
-          :current-page="page"
-          :page-size="pageSize"
-          :page-sizes="[10, 20, 50]"
-          @update:currentPage="onPage"
-          @update:pageSize="onPageSize"
-        />
       </div>
+
+      <Pagination
+        v-if="!recordsLoading && !recordsError && records.length > 0"
+        :total="total"
+        :current-page="page"
+        :page-size="pageSize"
+        :page-sizes="[10, 20, 50]"
+        @update:currentPage="onPage"
+        @update:pageSize="onPageSize"
+      />
     </section>
   </div>
 </template>

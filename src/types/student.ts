@@ -3,6 +3,7 @@ import type { ClassGroup } from './academic'
 import type { SubjectOffering } from './subject'
 
 export interface Student {
+  last_seen_at?: string | null
   id: number
   user: User
   school_group: number

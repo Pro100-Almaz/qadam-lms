@@ -12,7 +12,25 @@
         "lessonDateAuthority": "Lesson and topic-grade access follows the lesson's stored quarter.",
         "homeworkDateAuthority": "Homework and grade access is provided by the server."
     },
+    "parents": {
+        "title": "Parents",
+        "profile": "Parent profile",
+        "children": "Children",
+        "lastSeen": "Last seen",
+        "unseen": "No activity recorded",
+        "empty": "No parents found",
+        "error": "Unable to load parents",
+        "classError": "Unable to load classes"
+    },
     "nav": {
+        "analytics": "Analytics",
+        "users": "Users",
+        "staff": "Staff",
+        "parent": "Parent",
+        "addNewUser": "Add new user",
+        "classGroups": "Class Groups",
+        "enrollment": "Enrollment",
+        "classGroupSubjects": "Class Group Subjects",
         "dashboard": "Dashboard",
         "academicYears": "Academic Years",
         "subjects": "Subjects",
@@ -1439,10 +1457,12 @@
             "emptyCanEdit": "No reading entries yet. Add the first book."
         },
         "reports": {
+            "description": "With APM (Academic Progress Monitoring), students regularly complete short tasks on topics they’ve already studied. The results help teachers see what your child understands and where extra practice would help.",
+            "gradeNote": "APM results do not affect quarterly grades.",
             "colDate": "Created",
             "open": "Open",
-            "empty": "No AI reports have been generated yet.",
-            "emptyCanGenerate": "No AI reports yet. Generate the first one for a quarter.",
+            "empty": "No reports are available yet.",
+            "emptyCanGenerate": "No reports yet. Choose a quarter to create the first one.",
             "status": {
                 "pending": "Queued",
                 "generating": "Generating",
@@ -1471,7 +1491,7 @@
                 "wellbeing": "Wellbeing",
                 "achievements": "Achievements",
                 "reading": "Reading",
-                "reports": "Reports",
+                "reports": "APM",
                 "personalInfo": "Personal info"
             },
             "invalidId": "Invalid student ID.",

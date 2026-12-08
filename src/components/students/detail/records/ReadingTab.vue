@@ -63,8 +63,15 @@
         <BookText class="mb-2 h-8 w-8 text-gray-300 dark:text-gray-600" aria-hidden="true" />
         <p class="text-theme-sm text-gray-500 dark:text-gray-400">{{ canEdit ? t('studentDetail.reading.emptyCanEdit') : t('studentDetail.reading.empty') }}</p>
       </div>
-      <Pagination v-if="total > 0" v-model:current-page="page" v-model:page-size="pageSize" :total="total" :page-sizes="[10, 20, 50]" />
     </div>
+
+    <Pagination
+      v-if="!error && total > 0"
+      v-model:current-page="page"
+      v-model:page-size="pageSize"
+      :total="total"
+      :page-sizes="[10, 20, 50]"
+    />
 
     <Modal v-if="showModal" :full-screen-backdrop="true" @close="closeModal">
       <template #body>

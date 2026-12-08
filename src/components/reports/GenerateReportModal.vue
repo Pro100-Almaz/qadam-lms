@@ -181,7 +181,7 @@ async function pollUntilDone(reportId: number): Promise<StudentReport> {
   for (let i = 0; i < MAX_POLL_ATTEMPTS; i++) {
     if (pollAborted) throw new Error('Aborted')
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
-    const report = await getReportApi(reportId)
+    const report = await getReportApi(reportId, true)
     if (report.status === 'completed') return report
     if (report.status === 'failed') throw new Error(report.error_message || t('reports.failed'))
   }
