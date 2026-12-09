@@ -1,4 +1,15 @@
 {
+    "teacherStats": {
+        "attendance": "Attendance recorded",
+        "grading": "Assignments graded",
+        "overall": "Overall",
+        "empty": {
+            "attendance": "No scheduled lessons",
+            "grading": "No assignments"
+        },
+        "missingDates": "Quarter dates unavailable",
+        "unknownAuthor": "Some entries have no recorded author and cannot be credited to a teacher."
+    },
     "app": {
         "name": "Qadam LMS",
         "school": "Qadam School",

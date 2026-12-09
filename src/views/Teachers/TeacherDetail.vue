@@ -6,12 +6,9 @@
 
       <!-- Loading skeleton -->
       <template v-if="loading">
-        <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
-          <div class="h-28 bg-gradient-to-r from-indigo-500 to-purple-600" />
-          <div class="px-6 pb-6 pt-4 space-y-4">
-            <div class="h-6 w-48 rounded-lg bg-gray-200 dark:bg-gray-700 animate-pulse" />
-            <div class="h-4 w-32 rounded-lg bg-gray-200 dark:bg-gray-700 animate-pulse" />
-          </div>
+        <div class="flex animate-pulse items-center gap-4 rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900" role="status" :aria-label="t('common.loading')">
+          <div class="size-16 rounded-2xl bg-gray-100 dark:bg-gray-800"></div>
+          <div class="space-y-2"><div class="h-5 w-36 rounded bg-gray-100 dark:bg-gray-800"></div><div class="h-3 w-20 rounded bg-gray-100 dark:bg-gray-800"></div></div>
         </div>
       </template>
 
@@ -33,99 +30,41 @@
       <!-- Main content -->
       <template v-else-if="teacher">
 
-        <!-- ─── Profile header card ─────────────────────────────────── -->
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-          <!-- Gradient banner -->
-          <div class="h-28 bg-gradient-to-r from-indigo-500 to-purple-600" />
-
-          <!-- Avatar + meta -->
-          <div class="px-6 pb-6">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between -mt-10">
-              <!-- Avatar -->
-              <div class="flex items-end gap-4">
-                <div class="relative">
-                  <div
-                    v-if="teacher.user.avatar"
-                    class="h-20 w-20 overflow-hidden rounded-full border-4 border-white bg-white dark:border-gray-900 dark:bg-gray-900 shadow-md"
-                  >
-                    <img
-                      :src="teacher.user.avatar"
-                      :alt="fullName"
-                      class="h-full w-full object-cover"
-                    />
-                  </div>
-                  <div
-                    v-else
-                    class="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white text-xl font-bold dark:border-gray-900 shadow-md"
-                    :class="avatarColorClass"
-                  >
-                    {{ initials }}
-                  </div>
-                </div>
-                <div class="mb-1">
-                  <h1 class="text-xl font-semibold text-gray-900 dark:text-white/90">
-                    {{ fullName }}
-                  </h1>
-                  <div class="mt-1 flex flex-wrap items-center gap-2">
-                    <!-- Role badge -->
-                    <span class="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
-                      {{ teacher.user.role_display }}
-                    </span>
-                    <!-- Occupation -->
-                    <span
-                      v-if="teacher.occupation"
-                      class="text-sm text-gray-500 dark:text-gray-400"
-                    >
-                      {{ teacher.occupation }}
-                    </span>
-                  </div>
+        <header class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+          <div class="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+            <div class="flex min-w-0 items-center gap-4">
+              <div class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl text-xl font-semibold sm:size-20" :class="avatarColorClass">
+                <img v-if="teacher.user.avatar" :src="teacher.user.avatar" alt="" class="size-full object-cover" />
+                <span v-else aria-hidden="true">{{ initials }}</span>
+              </div>
+              <div class="min-w-0">
+                <h1 class="break-words text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ fullName }}</h1>
+                <div class="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                  <span class="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">{{ teacher.user.role_display }}</span>
+                  <span v-if="teacher.occupation">{{ teacher.occupation }}</span>
                 </div>
               </div>
             </div>
-
-            <!-- Stats row -->
-            <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <div class="rounded-lg bg-gray-50 px-4 py-3 dark:bg-white/5">
-                <p class="text-xs text-gray-500 dark:text-gray-400">
-                  {{ t('teachers.workingHours') }}
-                </p>
-                <p class="mt-1 text-base font-semibold text-gray-800 dark:text-white/90">
-                  {{ teacher.working_hours }}h
-                </p>
-              </div>
-              <div class="rounded-lg bg-gray-50 px-4 py-3 dark:bg-white/5">
-                <p class="text-xs text-gray-500 dark:text-gray-400">
-                  {{ t('teachers.employmentType') }}
-                </p>
-                <p class="mt-1 text-base font-semibold text-gray-800 dark:text-white/90">
-                  {{ employmentTypeLabel }}
-                </p>
-              </div>
-              <div class="rounded-lg bg-gray-50 px-4 py-3 dark:bg-white/5">
-                <p class="text-xs text-gray-500 dark:text-gray-400">
-                  {{ t('teachers.academicDegree') }}
-                </p>
-                <p class="mt-1 text-base font-semibold text-gray-800 dark:text-white/90">
-                  {{ teacher.academic_degree || '—' }}
-                </p>
-              </div>
-              <div class="rounded-lg bg-gray-50 px-4 py-3 dark:bg-white/5">
-                <p class="text-xs text-gray-500 dark:text-gray-400">
-                  {{ t('teachers.gender') }}
-                </p>
-                <p class="mt-1 text-base font-semibold text-gray-800 dark:text-white/90">
-                  {{ genderLabel }}
-                </p>
-              </div>
+            <div class="flex gap-2">
+              <a v-if="teacher.user.email" :href="`mailto:${teacher.user.email}`" class="profile-action">
+                <Mail aria-hidden="true" class="size-4" />{{ t('teachers.email') }}
+              </a>
+              <a v-if="teacher.user.phone_number" :href="`tel:${teacher.user.phone_number}`" class="profile-action">
+                <Phone aria-hidden="true" class="size-4" />{{ t('teachers.phone') }}
+              </a>
             </div>
           </div>
-        </div>
-
+          <div v-if="auth.isAdmin" role="tablist" class="flex gap-2 border-t border-gray-100 px-3 sm:px-5 dark:border-gray-800">
+            <StatisticsTabs v-model="tab" id-prefix="teacher" :items="tabs" />
+          </div>
+        </header>
+        <div id="teacher-panel" :role="auth.isAdmin ? 'tabpanel' : undefined" :aria-labelledby="auth.isAdmin ? 'teacher-tab-' + tab : undefined">
+        <TeacherStatistics v-if="auth.isAdmin && tab === 'statistics'" :user-id="teacher.user.id" />
         <!-- ─── Two-column layout ─────────────────────────────────────── -->
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <div v-else class="grid grid-cols-1 gap-6 lg:grid-cols-5">
 
           <!-- Left column (60%) -->
-          <div class="space-y-6 lg:col-span-3">
+          <div class="order-2 min-w-0 space-y-6 lg:order-1 lg:col-span-3">
 
             <!-- Subjects card -->
             <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
@@ -273,7 +212,7 @@
           </div>
 
           <!-- Right column (40%) -->
-          <div class="space-y-6 lg:col-span-2">
+          <div class="order-1 min-w-0 space-y-6 lg:order-2 lg:col-span-2">
 
             <!-- Personal information card -->
             <div class="rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
@@ -289,7 +228,7 @@
                   <a
                     v-if="teacher.user.email"
                     :href="`mailto:${teacher.user.email}`"
-                    class="max-w-[180px] truncate text-right text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                    class="min-w-0 break-all text-right text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"
                   >
                     {{ teacher.user.email }}
                   </a>
@@ -327,38 +266,15 @@
               </div>
             </div>
 
-            <!-- Quick contact card -->
-            <div
-              v-if="teacher.user.email || teacher.user.phone_number"
-              class="rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
-            >
-              <div class="flex items-center gap-2 border-b border-gray-100 px-6 py-4 dark:border-gray-800">
-                <Phone class="h-4 w-4 text-green-500" />
-                <h2 class="text-sm font-semibold text-gray-800 dark:text-white/90">
-                  {{ t('teachers.quickContact') }}
-                </h2>
+            <dl class="grid grid-cols-2 gap-x-4 gap-y-5 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+              <div v-for="fact in employmentFacts" :key="fact.key">
+                <dt class="text-xs text-gray-500 dark:text-gray-400">{{ t('teachers.' + fact.key) }}</dt>
+                <dd class="mt-1 break-words text-sm font-semibold text-gray-800 dark:text-gray-100">{{ fact.value }}</dd>
               </div>
-              <div class="flex flex-col gap-3 p-6">
-                <a
-                  v-if="teacher.user.email"
-                  :href="`mailto:${teacher.user.email}`"
-                  class="inline-flex items-center gap-3 rounded-lg border border-gray-200 px-4 py-3 text-sm text-gray-700 transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-gray-700 dark:text-gray-300 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/10"
-                >
-                  <Mail class="h-4 w-4 shrink-0 text-indigo-500" />
-                  <span class="min-w-0 truncate">{{ teacher.user.email }}</span>
-                </a>
-                <a
-                  v-if="teacher.user.phone_number"
-                  :href="`tel:${teacher.user.phone_number}`"
-                  class="inline-flex items-center gap-3 rounded-lg border border-gray-200 px-4 py-3 text-sm text-gray-700 transition hover:border-green-300 hover:bg-green-50 dark:border-gray-700 dark:text-gray-300 dark:hover:border-green-500/40 dark:hover:bg-green-500/10"
-                >
-                  <Phone class="h-4 w-4 shrink-0 text-green-500" />
-                  <span>{{ teacher.user.phone_number }}</span>
-                </a>
-              </div>
-            </div>
+            </dl>
 
           </div>
+        </div>
         </div>
       </template>
 
@@ -409,7 +325,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { formatLanguageGroup } from '@/utils/subjectLanguage'
@@ -425,6 +341,9 @@ import {
   RefreshCw,
   Pencil,
 } from 'lucide-vue-next'
+import StatisticsTabs from '@/components/analytics/StatisticsTabs.vue'
+import TeacherStatistics from './TeacherStatistics.vue'
+import { useAuthStore } from '@/stores/auth'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import Breadcrumb from '@/components/ui/Breadcrumb.vue'
 import { getTeacherDetailApi, getTeachersApi } from '@/api/teachers'
@@ -437,6 +356,18 @@ import type { LanguageGroup, SubjectStatus } from '@/types/subject'
 import { currentIntlLocale } from '@/i18n'
 
 const { t } = useI18n()
+const auth = useAuthStore()
+const tab = ref('personal')
+const tabs = computed(() => [
+  { value: 'personal', label: t('studentDetail.page.tabs.personalInfo') },
+  { value: 'statistics', label: t('statistics.button') },
+])
+const employmentFacts = computed(() => [
+  { key: 'workingHours', value: teacher.value?.working_hours ?? '—' },
+  { key: 'employmentType', value: employmentTypeLabel.value },
+  { key: 'academicDegree', value: teacher.value?.academic_degree || '—' },
+  { key: 'gender', value: genderLabel.value },
+])
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -452,25 +383,31 @@ const assignmentDraft = ref({ teacher: 0, quarter: '' })
 
 // ─── Fetch ────────────────────────────────────────────────────────────────────
 
+let detailRequest = 0
+
 async function fetchTeacher() {
+  const requestId = ++detailRequest
   loading.value = true
   error.value = null
   try {
     const userId = Number(route.params.userId)
     const { data } = await getTeacherDetailApi(userId)
-    teacher.value = data
+    if (requestId === detailRequest) teacher.value = data
   } catch {
-    error.value = t('common.noData')
+    if (requestId === detailRequest) error.value = t('common.noData')
   } finally {
-    loading.value = false
+    if (requestId === detailRequest) loading.value = false
   }
 }
 
-onMounted(async () => {
-  await Promise.all([
-    fetchTeacher(),
-    getTeachersApi().then(({ data }) => { teacherOptions.value = data }).catch(() => { teacherOptions.value = [] }),
-  ])
+watch(() => route.params.userId, () => {
+  tab.value = 'personal'
+  assignmentTarget.value = null
+  void fetchTeacher()
+}, { immediate: true })
+
+onMounted(() => {
+  getTeachersApi().then(({ data }) => { teacherOptions.value = data }).catch(() => { teacherOptions.value = [] })
 })
 
 function teacherOptionName(option: Teacher): string {
@@ -571,6 +508,8 @@ const genderLabel = computed(() => {
   const map: Record<string, string> = {
     M: t('teachers.male'),
     F: t('teachers.female'),
+    male: t('teachers.male'),
+    female: t('teachers.female'),
   }
   return map[teacher.value.gender] ?? teacher.value.gender ?? '—'
 })
@@ -620,3 +559,18 @@ function subjectStatusLabel(status: SubjectStatus): string {
   return map[status] ?? status
 }
 </script>
+
+<style scoped>
+.profile-action {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .55rem .85rem;
+  border: 1px solid var(--color-gray-200);
+  border-radius: .6rem;
+  font-size: .875rem;
+  color: var(--color-gray-700);
+}
+.profile-action:hover { border-color: var(--color-brand-400); color: var(--color-brand-600); }
+:global(.dark .profile-action) { border-color: var(--color-gray-700); color: var(--color-gray-200); }
+</style>
