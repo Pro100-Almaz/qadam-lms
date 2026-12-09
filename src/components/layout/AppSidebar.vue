@@ -218,6 +218,7 @@
 </template>
 
 <script setup lang="ts">
+import { useHomerooms } from '@/stores/homerooms'
 import { computed, watch, type Component } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -266,6 +267,7 @@ interface MenuGroup {
 }
 
 const route = useRoute();
+const homerooms = useHomerooms();
 const { t } = useI18n();
 const { activeRoles: roles } = useAuth();
 
@@ -380,11 +382,7 @@ const menuGroups = computed<MenuGroup[]>(() => {
       name: t("nav.workload"),
       path: "/teacher/workload",
     },
-    // {
-    //   icon: UserCircle,
-    //   name: t("nav.myStudent"),
-    //   path: "/my-student",
-    // },
+    ...(homerooms.groups.length ? [{ icon: Users, name: t("nav.myClass"), path: "/teacher/my-class" }] : []),
     {
       icon: ClipboardList,
       name: t("nav.myLessons"),

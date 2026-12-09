@@ -1333,6 +1333,8 @@
         "ariaDialog": "Файлды қарау"
     },
     "myClass": {
+        "emptyRecords": "Әзірге жазба жоқ",
+        "latest": "Соңғы жазба",
         "subjectsAndGrades": "Пәндер мен бағалар",
         "noHomeroomClass": "Бұл оқу жылында сізде сынып жетекшілігі жоқ."
     },

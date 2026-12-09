@@ -335,6 +335,12 @@ const router = createRouter({
       meta: { titleKey: 'nav.teacherDashboard', roles: staffRoles },
     },
     {
+      path: '/teacher/my-class',
+      name: 'TeacherClassRecords',
+      component: () => import('../views/Teacher/ClassRecords.vue'),
+      meta: { titleKey: 'nav.myClass', roles: teacherRoles },
+    },
+    {
       path: '/teacher/workload',
       name: 'TeacherWorkload',
       component: () => import('../views/Teacher/TeacherWorkload.vue'),

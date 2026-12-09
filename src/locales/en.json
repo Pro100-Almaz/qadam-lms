@@ -1333,6 +1333,8 @@
         "ariaDialog": "File preview"
     },
     "myClass": {
+        "emptyRecords": "No entries yet",
+        "latest": "Latest entry",
         "subjectsAndGrades": "Subjects & grades",
         "noHomeroomClass": "You don't have a homeroom class this academic year."
     },

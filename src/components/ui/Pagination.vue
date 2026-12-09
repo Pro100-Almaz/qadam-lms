@@ -3,7 +3,8 @@
     <!-- Page size selector -->
     <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
       <span>{{ $t('pagination.show') }}</span>
-      <div ref="pageSizeDropdownRef" class="relative">
+      <span v-if="pageSizes.length === 1">{{ pageSize }}</span>
+      <div v-else ref="pageSizeDropdownRef" class="relative">
         <button
           type="button"
           class="flex h-9 min-w-16 items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-2 text-sm text-gray-700 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
