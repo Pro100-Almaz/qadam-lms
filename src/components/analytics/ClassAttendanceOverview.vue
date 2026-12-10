@@ -83,7 +83,7 @@
                 {{ row.rank }}
               </td>
               <td class="px-4 py-2.5 text-sm text-gray-800 dark:text-white/90" :title="row.student.full_name">
-                {{ row.student.short_name }}
+                <slot name="student-name" :row="row">{{ row.student.short_name }}</slot>
               </td>
               <td class="px-4 py-2.5 text-right text-sm tabular-nums text-gray-600 dark:text-gray-400">
                 {{ row.present }}
@@ -104,9 +104,9 @@
       {{ t('statistics.noRegisters') }}
     </p>
 
-    <!-- Weekday and subject, as the two cuts that name a cause. -->
-    <div v-if="visibleWeekdays.length" class="grid gap-4 lg:grid-cols-2">
-      <div>
+    <div v-if="showWeekdayChart || data.by_subject?.length" class="grid gap-4"
+      :class="{ 'lg:grid-cols-2': showWeekdayChart && data.by_subject?.length }">
+      <div v-if="showWeekdayChart">
         <p class="mb-2 text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
           {{ t('statistics.byWeekday') }}
         </p>
@@ -167,7 +167,7 @@ import {
  * the server's side — no rows is no evidence, not a 0% record — but it means the
  * list can understate the problem, so those students are counted underneath it.
  */
-const props = defineProps<{ data: ClassAttendanceOverviewResponse }>()
+const props = defineProps<{ data: ClassAttendanceOverviewResponse; hideWeekday?: boolean }>()
 
 const { t } = useI18n()
 const { chrome } = useChartTheme()
@@ -195,6 +195,7 @@ const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 const visibleWeekdays = computed(() =>
   (props.data.by_weekday ?? []).filter(row => row.weekday < 5 || row.recorded > 0),
 )
+const showWeekdayChart = computed(() => !props.hideWeekday && visibleWeekdays.value.length > 0)
 
 const weekdaySeries = computed(() => [
   {

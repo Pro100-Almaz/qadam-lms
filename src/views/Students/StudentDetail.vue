@@ -41,7 +41,7 @@
 <script setup lang="ts">
 import axios from 'axios'
 import { ref, computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Sparkles } from 'lucide-vue-next'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
@@ -58,9 +58,20 @@ import { useQuarterStore } from '@/stores/quarter'
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const { activeRoles } = useAuth()
 const quarterStore = useQuarterStore()
+
+// A link from class attendance can carry the quarter being investigated.
+watch(() => route.query.quarter, value => {
+  if (typeof value === 'string' && /^[1-4]$/.test(value)) quarterStore.setQuarter(value)
+}, { immediate: true })
+watch(() => quarterStore.quarter, value => {
+  if (route.name === 'StudentDetail' && route.query.quarter && route.query.quarter !== String(value)) {
+    void router.replace({ query: { ...route.query, quarter: String(value) } })
+  }
+})
 
 const hasRole = (roles: string[]) => activeRoles.value.some(role => roles.includes(role))
 const canEditRecords = computed(() =>

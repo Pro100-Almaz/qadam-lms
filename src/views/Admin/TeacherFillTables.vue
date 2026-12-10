@@ -7,32 +7,23 @@
         <p class="mt-2">{{ t('schoolReports.fillNote') }}</p>
       </details>
     </div>
-    <div class="grid items-start gap-5 lg:grid-cols-2">
+    <div class="fill-tables grid gap-5 lg:grid-cols-2 lg:gap-y-0" :style="{ '--fill-rows': rowCount }">
       <section v-for="metric in metrics" :key="metric" class="report-card">
         <div class="report-header min-h-20">
           <h2>{{ t('teacherStats.' + metric) }}</h2>
-          <select v-if="metric === 'grading'" v-model="category" :aria-label="t('assignments.category')">
-            <option value="">{{ t('assignments.allCategories') }}</option>
-            <option v-for="c in report.categories" :key="c.code" :value="c.code">{{ c.name }}</option>
-          </select>
+          <SelectMenu v-if="metric === 'grading'" v-model="category" class="w-full sm:w-52" :options="categoryOptions"
+            searchable clearable hide-label :aria-label="t('assignments.category')" :placeholder="t('assignments.allCategories')"
+            :clear-label="t('assignments.allCategories')" />
         </div>
-        <table class="report-table">
-          <thead><tr>
-            <th scope="col">{{ t('homeworks.teacher') }}</th>
-            <th scope="col" class="text-right" :aria-sort="descending[metric] ? 'descending' : 'ascending'">
-              <button type="button" class="inline-flex items-center gap-1" @click="descending[metric] = !descending[metric]">
-                {{ t('schoolReports.fillRate') }} <component :is="descending[metric] ? ArrowDown : ArrowUp" class="size-4" aria-hidden="true" />
-              </button>
-            </th>
-          </tr></thead>
-          <tbody><tr v-for="row in sorted[metric]" :key="row.id" class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
+        <ReportTable v-slot="{ rows }" class="fill-report" :columns="columns" :loading="loading" :query="queries[metric]"
+          :pagination="pages[metric]" :rows="pages[metric].rows" @update:query="value => emit('query', metric, value)">
+          <tr v-for="row in rows" :key="row.id" class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
             @click="open(row, metric)">
             <td><button type="button" aria-haspopup="dialog" class="text-left font-medium text-brand-700 dark:text-brand-300"
               @click.stop="open(row, metric)">{{ row.name }}</button></td>
             <td class="text-right">{{ display(row[metric], metric) }}</td>
-          </tr></tbody>
-        </table>
-        <p v-if="!sorted[metric].length" class="report-empty">{{ t('common.noData') }}</p>
+          </tr>
+        </ReportTable>
       </section>
     </div>
     <StatisticsModalShell v-if="selected" open :title="selected.name" :subtitle="subtitle"
@@ -40,29 +31,35 @@
       <template #modes>
         <StatisticsTabs :model-value="activeMetric" :items="metricTabs" variant="segmented" @update:model-value="switchMetric" />
       </template>
-      <TeacherStatistics :user-id="selected.id" :metric-only="activeMetric" :initial-quarter="quarter" :initial-category="category" />
+      <TeacherStatistics :user-id="selected.id" :metric-only="activeMetric" :initial-quarter="quarter" :initial-category="category ?? undefined" />
     </StatisticsModalShell>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowDown, ArrowUp } from 'lucide-vue-next'
-import type { FillMetric, SchoolReport, TeacherFillRow } from '@/api/adminAnalytics'
+import ReportTable from './ReportTable.vue'
+import type { FillMetric, SchoolReport, TableQuery, TeacherFillRow } from '@/api/adminAnalytics'
 import type { Fulfillment } from '@/api/teachers'
 import { currentIntlLocale } from '@/i18n'
+import SelectMenu from '@/components/ui/SelectMenu.vue'
 import StatisticsModalShell from '@/components/analytics/StatisticsModalShell.vue'
 import StatisticsTabs from '@/components/analytics/StatisticsTabs.vue'
 import TeacherStatistics from '@/views/Teachers/TeacherStatistics.vue'
 
-const props = defineProps<{ report: Extract<SchoolReport, { kind: 'teacher-fill' }>; quarter: number | null }>()
-const category = defineModel<string>('category', { required: true })
+const emit = defineEmits<{ query: [metric: FillMetric, value: TableQuery] }>()
+const props = defineProps<{ queries: Record<FillMetric, TableQuery>; report: Extract<SchoolReport, { kind: 'teacher-fill' }>; quarter: number | null; loading: boolean }>()
+const category = defineModel<string | null>('category', { required: true })
 const search = defineModel<string>('search', { required: true })
 const { t } = useI18n()
+const categoryOptions = computed(() => props.report.categories.map(c => ({ value: c.code, label: c.name })))
 const metrics = ['attendance', 'grading'] as const
 const metricTabs = computed(() => metrics.map(value => ({ value, label: t('teacherStats.' + value) })))
-const descending = reactive({ attendance: false, grading: false })
+const columns = [
+  { key: 'name', label: 'homeworks.teacher' },
+  { key: 'fill_rate', label: 'schoolReports.fillRate', align: 'right' },
+] as const
 const selected = ref<TeacherFillRow | null>(null)
 const activeMetric = ref<FillMetric>('attendance')
 const subtitle = computed(() => [
@@ -80,20 +77,8 @@ function display(value: Fulfillment, metric: FillMetric) {
   return fraction.toLocaleString(currentIntlLocale(), { style: 'percent', maximumFractionDigits: 1 })
 }
 
-const filtered = computed(() => props.report.rows.filter(row =>
-  row.name.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase())))
-
-function sortRows(metric: FillMetric) {
-  return [...filtered.value].sort((left, right) => {
-    const a = rate(left[metric])
-    const b = rate(right[metric])
-    if ((a === null) !== (b === null)) return a === null ? 1 : -1
-    const order = (a ?? 0) - (b ?? 0)
-    return (descending[metric] ? -order : order) || left.name.localeCompare(right.name, currentIntlLocale()) || left.id - right.id
-  })
-}
-
-const sorted = computed(() => ({ attendance: sortRows('attendance'), grading: sortRows('grading') }))
+const pages = computed(() => ({ attendance: props.report, grading: props.report.grading }))
+const rowCount = computed(() => props.loading ? 1 : Math.max(1, props.report.rows.length, props.report.grading.rows.length))
 
 function open(row: TeacherFillRow, metric: FillMetric) {
   activeMetric.value = metric
@@ -104,3 +89,36 @@ function switchMetric(value: string) {
   if (value === 'attendance' || value === 'grading') activeMetric.value = value
 }
 </script>
+
+<style scoped>
+@media (min-width: 1024px) {
+  /* Both cards share tracks for the title, column headings, data rows and footer. */
+  .fill-tables {
+    grid-template-rows: auto auto repeat(var(--fill-rows), auto) auto;
+  }
+
+  .fill-tables > section,
+  .fill-report :deep(table),
+  .fill-report :deep(tbody) {
+    display: grid;
+    grid-template-rows: subgrid;
+  }
+
+  .fill-tables > section { grid-row: 1 / -1; }
+  .fill-report,
+  .fill-report :deep(.overflow-x-auto) { display: contents; }
+  .fill-report :deep(table) { grid-row: 2 / -2; }
+  .fill-report :deep(thead) { display: block; }
+  .fill-report :deep(tbody) { grid-row: 2 / -1; }
+
+  .fill-report :deep(tr) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-wrap: anywhere;
+  }
+
+  .fill-report :deep(td),
+  .fill-report :deep(th) { align-content: center; }
+  .fill-report :deep(td[colspan]) { grid-column: 1 / -1; }
+}
+</style>

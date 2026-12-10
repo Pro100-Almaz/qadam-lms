@@ -1,16 +1,22 @@
 <template>
   <div ref="rootRef" class="relative min-w-0">
+    <label v-if="searchable && ariaLabel && !hideLabel" :for="triggerId" class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">
+      {{ ariaLabel }}
+    </label>
     <button
+      :id="triggerId"
       ref="triggerRef"
       type="button"
       :class="triggerClass ?? defaultTriggerClass"
       :disabled="disabled"
-      :aria-label="ariaLabel"
+      :aria-label="searchable ? [ariaLabel, selectedLabel || placeholder].filter(Boolean).join(', ') : ariaLabel"
+      :aria-controls="open ? listId : undefined"
       :title="selectedTitle || placeholder"
       aria-haspopup="listbox"
       :aria-expanded="open"
       @click="toggle"
       @keydown.esc="close"
+      @keydown.down="openFromKeyboard"
     >
       <span class="flex min-w-0 flex-col">
         <span class="min-w-0 truncate">{{ selectedLabel || placeholder }}</span>
@@ -30,49 +36,52 @@
       <div
         v-if="open"
         ref="menuRef"
-        class="fixed z-[100010] overflow-y-auto overscroll-contain rounded-lg border border-gray-200 bg-white py-1 shadow-theme-md dark:border-gray-700 dark:bg-gray-900"
+        class="fixed z-[100010] flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-theme-md dark:border-gray-700 dark:bg-gray-900"
         :style="menuStyle"
-        role="listbox"
       >
-        <button
-          v-if="clearable"
-          type="button"
-          role="option"
-          :aria-selected="modelValue === null || modelValue === undefined"
-          class="flex min-h-10 w-full items-center px-3 text-left text-sm text-gray-500 transition hover:bg-gray-50 focus:outline-hidden dark:text-gray-400 dark:hover:bg-white/5"
-          @click="pick(null)"
-        >
-          {{ clearLabel }}
-        </button>
-        <button
-          v-for="option in options"
-          :key="option.value"
-          type="button"
-          role="option"
-          :aria-selected="option.value === modelValue"
-          class="flex min-h-10 w-full flex-col items-start justify-center px-3 py-1.5 text-left text-sm text-gray-700 transition hover:bg-gray-50 focus:outline-hidden dark:text-gray-300 dark:hover:bg-white/5"
-          :class="{
-            'bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400':
-              option.value === modelValue,
-          }"
-          @click="pick(option.value)"
-        >
-          <span class="min-w-0 break-words">{{ option.label }}</span>
-          <span
-            v-if="option.sublabel"
-            class="min-w-0 break-words text-xs text-gray-500 dark:text-gray-400"
+        <div v-if="searchable" class="shrink-0 border-b border-gray-100 bg-white px-2 pt-1 pb-2 dark:border-gray-700 dark:bg-gray-900">
+          <div class="relative">
+            <Search aria-hidden="true" class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-gray-400" />
+            <input ref="searchRef" v-model="query" type="text" role="combobox" autocomplete="off"
+              aria-autocomplete="list" :aria-expanded="open" :aria-controls="listId"
+              :aria-activedescendant="choices[activeIndex] ? optionId(activeIndex) : undefined"
+              :aria-label="[t('common.search'), ariaLabel].join(' ')" :placeholder="t('common.search')"
+              class="h-9 w-full rounded-md border border-gray-300 bg-white pr-2 pl-8 text-sm text-gray-800 focus:border-brand-400 focus:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+              @keydown="onSearchKeydown" />
+          </div>
+        </div>
+        <div :id="listId" class="overflow-y-auto overscroll-contain" role="listbox" :aria-label="ariaLabel">
+          <button
+            v-for="(option, index) in choices"
+            :id="optionId(index)"
+            :key="option.value === null ? listId : option.value"
+            type="button"
+            role="option"
+            :tabindex="searchable ? -1 : undefined"
+            :aria-selected="option.value === modelValue"
+            class="flex min-h-10 w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm text-gray-700 hover:bg-gray-50 focus-visible:outline-brand-500 dark:text-gray-300 dark:hover:bg-white/5"
+            :class="{ 'bg-brand-50 dark:bg-brand-500/10': searchable ? index === activeIndex : option.value === modelValue }"
+            @click="pick(option.value)"
           >
-            {{ option.sublabel }}
-          </span>
-        </button>
+            <span class="flex min-w-0 flex-col break-words">
+              <span>{{ option.label }}</span>
+              <span v-if="option.sublabel" class="text-xs text-gray-500 dark:text-gray-400">{{ option.sublabel }}</span>
+            </span>
+            <Check v-if="searchable && option.value === modelValue" aria-hidden="true" class="size-4 shrink-0 text-brand-500" />
+          </button>
+        </div>
+        <p v-if="searchable && !choices.length" role="status" class="overflow-y-auto px-3 py-3 text-sm text-gray-500 dark:text-gray-400">
+          {{ t('common.noMatchingOptions') }}
+        </p>
       </div>
     </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch, type CSSProperties } from 'vue'
-import { ChevronDown } from 'lucide-vue-next'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch, type CSSProperties } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { Check, ChevronDown, Search } from 'lucide-vue-next'
 
 export interface SelectOption {
   value: number | string
@@ -87,6 +96,8 @@ const props = withDefaults(
     options: SelectOption[]
     placeholder?: string
     ariaLabel?: string
+    searchable?: boolean
+    hideLabel?: boolean
     disabled?: boolean
     clearable?: boolean
     clearLabel?: string
@@ -106,6 +117,24 @@ const defaultTriggerClass =
 
 const MENU_MAX_HEIGHT = 280
 const GAP = 4
+
+const { t } = useI18n()
+const triggerId = useId()
+const listId = `${triggerId}-list`
+const optionId = (index: number) => `${listId}-option-${index}`
+const searchRef = ref<HTMLInputElement | null>(null)
+const query = ref('')
+const activeIndex = ref(-1)
+const choices = computed(() => {
+  const options = props.clearable
+    ? [{ value: null, label: props.clearLabel, sublabel: '' }, ...props.options]
+    : props.options
+  const term = query.value.trim().toLocaleLowerCase()
+  return term ? options.filter(option =>
+    [option.label, option.sublabel].some(text => text?.toLocaleLowerCase().includes(term)),
+  ) : options
+})
+watch(query, () => { activeIndex.value = choices.value.length ? 0 : -1 })
 
 const open = ref(false)
 const rootRef = ref<HTMLElement | null>(null)
@@ -150,18 +179,56 @@ function toggle(): void {
   else openMenu()
 }
 
+function openFromKeyboard(event: KeyboardEvent): void {
+  if (props.searchable) {
+    event.preventDefault()
+    openMenu()
+  }
+}
+
 function openMenu(): void {
+  if (open.value || props.disabled) return
+  query.value = ''
   open.value = true
   updatePosition()
+  if (props.searchable) nextTick(() => {
+    activeIndex.value = choices.value.findIndex(option => option.value === props.modelValue)
+    searchRef.value?.focus({ preventScroll: true })
+    scrollToActive()
+  })
 }
 
 function close(): void {
   open.value = false
 }
 
+function scrollToActive(): void {
+  document.getElementById(optionId(activeIndex.value))?.scrollIntoView({ block: 'nearest' })
+}
+
+function onSearchKeydown(event: KeyboardEvent): void {
+  if (event.isComposing) return
+  if (event.key === 'Tab' || event.key === 'Escape') {
+    close()
+    triggerRef.value?.focus()
+    return
+  }
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    const option = choices.value[activeIndex.value]
+    if (option) pick(option.value)
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault()
+    const last = choices.value.length - 1
+    activeIndex.value = event.key === 'ArrowDown' ? Math.min(activeIndex.value + 1, last) : Math.max(activeIndex.value - 1, 0)
+    scrollToActive()
+  }
+}
+
 function pick(value: number | string | null): void {
-  emit('update:modelValue', value)
   close()
+  if (props.searchable) triggerRef.value?.focus()
+  emit('update:modelValue', value)
 }
 
 function onDocumentClick(event: MouseEvent): void {
