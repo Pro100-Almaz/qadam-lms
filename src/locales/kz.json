@@ -3,6 +3,13 @@
         "attendance": "Белгіленген қатысу",
         "grading": "Бағаланған тапсырмалар",
         "overall": "Жалпы",
+        "sort": {
+            "label": "Сұрыптау",
+            "attendance": "Қатысу, %",
+            "grading": "Бағалау, %",
+            "ascending": "Өсу ретімен",
+            "descending": "Кему ретімен"
+        },
         "empty": {
             "attendance": "Кестеде сабақ жоқ",
             "grading": "Тапсырма жоқ"

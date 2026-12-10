@@ -3,6 +3,13 @@
         "attendance": "Attendance recorded",
         "grading": "Assignments graded",
         "overall": "Overall",
+        "sort": {
+            "label": "Sort by",
+            "attendance": "Attendance %",
+            "grading": "Grading %",
+            "ascending": "Ascending",
+            "descending": "Descending"
+        },
         "empty": {
             "attendance": "No scheduled lessons",
             "grading": "No assignments"
