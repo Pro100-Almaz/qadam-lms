@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <!-- Current states -->
-    <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+    <section v-if="!studentName" class="rounded-xl border border-gray-200 bg-white p-5 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-theme-xl font-semibold text-gray-800 dark:text-white/90">{{ t('studentDetail.wellbeing.current') }}</h2>
         <button
@@ -38,7 +38,7 @@
     <section class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-theme-xl font-semibold text-gray-800 dark:text-white/90">{{ t('studentDetail.wellbeing.history') }}</h2>
-        <div class="w-56 max-w-full">
+        <div v-if="!studentName" class="w-56 max-w-full">
           <SelectMenu
             v-model="nameFilter"
             :options="nameOptions"
@@ -118,14 +118,15 @@
         <p v-if="!loading && rows.length === 0" class="px-4 py-10 text-center text-theme-sm text-gray-500 dark:text-gray-400">
           {{ nameFilter ? t('studentDetail.wellbeing.emptyFiltered') : t('studentDetail.wellbeing.emptyHistory') }}
         </p>
-        <Pagination
-          v-if="total > 0"
-          v-model:current-page="page"
-          v-model:page-size="pageSize"
-          :total="total"
-          :page-sizes="[10, 20, 50]"
-        />
       </div>
+
+      <Pagination
+        v-if="!error && total > 0"
+        v-model:current-page="page"
+        v-model:page-size="pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50]"
+      />
     </section>
 
     <!-- Add modal -->
@@ -133,7 +134,7 @@
       <template #body>
         <div class="relative w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-md dark:border-gray-800 dark:bg-gray-900">
           <div class="mb-5 flex items-center justify-between">
-            <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">{{ t('students.addState') }}</h3>
+            <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">{{ t('students.addState') }}<span v-if="studentName"> · {{ studentName }}</span></h3>
             <button type="button" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5" :aria-label="t('common.cancel')" @click="showAdd = false">
               <X class="h-5 w-5" aria-hidden="true" />
             </button>
@@ -203,7 +204,7 @@ import { currentIntlLocale } from '@/i18n'
 
 const props = defineProps<{
   studentPk: number
-  canEdit: boolean
+  studentName?: string; canEdit: boolean
   currentStates: PsychologicalState[]
 }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -355,7 +356,7 @@ async function submit() {
 }
 
 async function remove(id: number) {
-  if (!confirm(t('studentDetail.wellbeing.confirmDelete'))) return
+  if (!confirm([props.studentName, t('studentDetail.wellbeing.confirmDelete')].filter(Boolean).join(' — '))) return
   deletingId.value = id
   try {
     await deletePsychologicalStateApi(id)
@@ -369,4 +370,5 @@ async function remove(id: number) {
     deletingId.value = null
   }
 }
+defineExpose({ openAdd })
 </script>

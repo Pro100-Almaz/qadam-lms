@@ -10,7 +10,7 @@
           <SelectMenu v-model="categoryFilter" :options="categoryOptions" :placeholder="t('studentDetail.achievements.allCategories')" :aria-label="t('students.category')" clearable :clear-label="t('studentDetail.achievements.allCategories')" />
         </div>
         <button
-          v-if="canEdit"
+          v-if="canEdit && !studentName"
           type="button"
           class="flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-theme-sm font-medium text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           @click="openAdd"
@@ -86,15 +86,22 @@
           {{ hasFilter ? t('studentDetail.achievements.emptyFiltered') : canEdit ? t('studentDetail.achievements.emptyCanEdit') : t('studentDetail.achievements.empty') }}
         </p>
       </div>
-      <Pagination v-if="total > 0" v-model:current-page="page" v-model:page-size="pageSize" :total="total" :page-sizes="[10, 20, 50]" />
     </div>
+
+    <Pagination
+      v-if="!error && total > 0"
+      v-model:current-page="page"
+      v-model:page-size="pageSize"
+      :total="total"
+      :page-sizes="[10, 20, 50]"
+    />
 
     <!-- Add modal -->
     <Modal v-if="showAdd" :full-screen-backdrop="true" @close="closeAdd">
       <template #body>
         <div class="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-md dark:border-gray-800 dark:bg-gray-900">
           <div class="mb-5 flex items-center justify-between">
-            <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">{{ t('students.addAchievement') }}</h3>
+            <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">{{ t('students.addAchievement') }}<span v-if="studentName"> · {{ studentName }}</span></h3>
             <button type="button" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5" :aria-label="t('common.cancel')" @click="closeAdd"><X class="h-5 w-5" aria-hidden="true" /></button>
           </div>
           <div class="space-y-4">
@@ -184,7 +191,8 @@ import type { Achievement, AchievementCategory, Attachment } from '@/types/achie
 import { useToast } from '@/composables/useToast'
 import { currentIntlLocale } from '@/i18n'
 
-const props = defineProps<{ studentPk: number; canEdit: boolean }>()
+const emit = defineEmits<{ changed: [] }>()
+const props = defineProps<{ studentPk: number; studentName?: string; canEdit: boolean }>()
 
 const { t } = useI18n()
 const toast = useToast()
@@ -225,6 +233,9 @@ const yearOptions = computed(() => academicYears.value.map(y => ({ value: y.id, 
 async function fetchYears() {
   try {
     academicYears.value = (await getAcademicYearsApi()).data
+    if (showAdd.value && form.value.academic_year == null) {
+      form.value.academic_year = academicYears.value.find(year => year.is_active)?.id ?? null
+    }
   } catch {
     toast.error(t('common.serverError'))
   }
@@ -337,6 +348,7 @@ async function submit() {
         toast.error(t('studentDetail.achievements.uploadFailed'))
       }
     }
+    emit('changed')
     closeAdd()
     if (page.value === 1) await fetchPage()
     else page.value = 1
@@ -349,9 +361,10 @@ async function submit() {
 
 // ─── Delete / download ──────────────────────────────────────────────────────
 async function removeAchievement(id: number) {
-  if (!confirm(t('students.confirmDeleteAchievement'))) return
+  if (!confirm([props.studentName, t('students.confirmDeleteAchievement')].filter(Boolean).join(' — '))) return
   try {
     await deleteAchievementApi(id)
+    emit('changed')
     await reloadAfterRemove()
   } catch {
     toast.error(t('common.serverError'))
@@ -359,7 +372,7 @@ async function removeAchievement(id: number) {
 }
 
 async function removeAttachment(attachmentId: number) {
-  if (!confirm(t('students.confirmDeleteAttachment'))) return
+  if (!confirm([props.studentName, t('students.confirmDeleteAttachment')].filter(Boolean).join(' — '))) return
   try {
     await deleteAttachmentApi(attachmentId)
     rows.value = rows.value.map(a => ({ ...a, attachments: (a.attachments || []).filter(att => att.id !== attachmentId) }))
@@ -382,4 +395,5 @@ async function downloadCertificate(id: number) {
     toast.error(t('common.serverError'))
   }
 }
+defineExpose({ openAdd })
 </script>

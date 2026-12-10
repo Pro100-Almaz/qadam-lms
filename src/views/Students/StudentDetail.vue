@@ -13,10 +13,10 @@
           <template v-if="canGenerateReport" #actions>
             <button
               type="button"
-              class="flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-theme-sm font-medium text-white transition-colors hover:bg-brand-700"
+              class="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-theme-sm font-medium text-white transition-colors hover:bg-brand-700 sm:min-h-0"
               @click="body?.openGenerate()"
             >
-              <Sparkles class="h-4 w-4" aria-hidden="true" />
+              <Sparkles class="size-4 shrink-0" aria-hidden="true" />
               {{ t('studentDetail.page.generateReport') }}
             </button>
           </template>
@@ -41,7 +41,7 @@
 <script setup lang="ts">
 import axios from 'axios'
 import { ref, computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Sparkles } from 'lucide-vue-next'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
@@ -58,9 +58,20 @@ import { useQuarterStore } from '@/stores/quarter'
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const { activeRoles } = useAuth()
 const quarterStore = useQuarterStore()
+
+// A link from class attendance can carry the quarter being investigated.
+watch(() => route.query.quarter, value => {
+  if (typeof value === 'string' && /^[1-4]$/.test(value)) quarterStore.setQuarter(value)
+}, { immediate: true })
+watch(() => quarterStore.quarter, value => {
+  if (route.name === 'StudentDetail' && route.query.quarter && route.query.quarter !== String(value)) {
+    void router.replace({ query: { ...route.query, quarter: String(value) } })
+  }
+})
 
 const hasRole = (roles: string[]) => activeRoles.value.some(role => roles.includes(role))
 const canEditRecords = computed(() =>

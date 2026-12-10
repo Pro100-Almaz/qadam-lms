@@ -17,8 +17,8 @@ export async function generateReportApi(
   return data
 }
 
-export async function getReportApi(reportId: number): Promise<StudentReport> {
-  const { data } = await api.get<StudentReport>(`/reports/${reportId}/`)
+export async function getReportApi(reportId: number, background = false): Promise<StudentReport> {
+  const { data } = await api.get<StudentReport>(`/reports/${reportId}/`, { params: background ? { background: 1 } : undefined })
   return data
 }
 

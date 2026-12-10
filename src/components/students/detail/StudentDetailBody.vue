@@ -117,6 +117,7 @@ const subjectIds = computed<Record<string, number>>(() =>
 
 const tabs = computed(() => [
   { value: 'overview', label: t('studentDetail.page.tabs.overview') },
+  { value: 'reports', label: t('studentDetail.page.tabs.reports') },
   // No role gate: `/subject-grades/` scopes itself to the caller.
   { value: 'grades', label: t('studentGrades.title') },
   { value: 'attendance', label: t('studentDetail.page.tabs.attendance') },
@@ -125,7 +126,6 @@ const tabs = computed(() => [
   { value: 'achievements', label: t('studentDetail.page.tabs.achievements') },
   { value: 'reading', label: t('studentDetail.page.tabs.reading') },
   { value: 'clubs', label: t('students.clubs') },
-  { value: 'reports', label: t('studentDetail.page.tabs.reports') },
   { value: 'info', label: t('studentDetail.page.tabs.personalInfo') },
 ])
 const tabKeys = computed(() => tabs.value.map(tab => tab.value))

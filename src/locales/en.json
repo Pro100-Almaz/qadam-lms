@@ -1,4 +1,43 @@
 {
+    "schoolReports": {
+        "teacher-fill": "Teacher fill rate",
+        "student-attendance": "Student attendance",
+        "assignment-results": "Assignment results",
+        "teaching-workload": "Teaching workload",
+        "noYear": "No active academic year",
+        "score": "Average score",
+        "coverage": "Marks entered / possible",
+        "scoreNote": "Each recorded mark counts equally as a percentage of the assignment’s maximum. The average includes zero marks and excludes empty entries.",
+        "hours": "Scheduled hours",
+        "classes": "Classes",
+        "offerings": "Subject offerings",
+        "hoursNote": "Each scheduled lesson through today counts as one hour, regardless of its length. Each assigned teacher receives one hour for a shared lesson.",
+        "searchTeacher": "Search teachers",
+        "fillHelp": "How are fill rates calculated?",
+        "fillNote": "A register is complete when every enrolled student is marked. An assignment is complete when its category’s grading threshold is met. Shared offerings count for each assigned teacher.",
+        "fillRate": "Overall fill rate",
+        "monthly": "Attendance by month",
+        "byClass": "Attendance by class",
+        "recorded": "Recorded marks",
+        "attendanceNote": "Attendance is the share of recorded student marks marked present. Empty register entries are excluded."
+    },
+    "teacherStats": {
+        "attendance": "Attendance recorded",
+        "grading": "Assignments graded",
+        "overall": "Overall",
+        "sort": {
+            "label": "Sort by",
+            "attendance": "Attendance %",
+            "grading": "Grading %",
+            "ascending": "Ascending",
+            "descending": "Descending"
+        },
+        "empty": {
+            "attendance": "No scheduled lessons",
+            "grading": "No assignments"
+        },
+        "missingDates": "Quarter dates unavailable"
+    },
     "app": {
         "name": "Qadam LMS",
         "school": "Qadam School",
@@ -12,7 +51,25 @@
         "lessonDateAuthority": "Lesson and topic-grade access follows the lesson's stored quarter.",
         "homeworkDateAuthority": "Homework and grade access is provided by the server."
     },
+    "parents": {
+        "title": "Parents",
+        "profile": "Parent profile",
+        "children": "Children",
+        "lastSeen": "Last seen",
+        "unseen": "No activity recorded",
+        "empty": "No parents found",
+        "error": "Unable to load parents",
+        "classError": "Unable to load classes"
+    },
     "nav": {
+        "analytics": "Analytics",
+        "users": "Users",
+        "staff": "Staff",
+        "parent": "Parent",
+        "addNewUser": "Add new user",
+        "classGroups": "Class Groups",
+        "enrollment": "Enrollment",
+        "classGroupSubjects": "Class Group Subjects",
         "dashboard": "Dashboard",
         "academicYears": "Academic Years",
         "subjects": "Subjects",
@@ -52,7 +109,7 @@
     },
     "attendance": {
         "title": "Attendance",
-        "subtitle": "Weekly class attendance sheet — tick a box for every lesson the student attended.",
+        "subtitle": "Record attendance for each scheduled lesson.",
         "teachersOnly": "This page is only available for teachers and homeroom teachers.",
         "classroom": "Classroom",
         "quarter": "Quarter",
@@ -67,8 +124,7 @@
         "weekRange": "Week",
         "markedPresent": "Present marks",
         "dayRate": "Day attendance",
-        "legend": "Checked — present, empty — absent.",
-        "markAll": "Mark all",
+        "markAll": "Mark all present",
         "clearAll": "Clear all",
         "markColumn": "Mark all for",
         "total": "Total",
@@ -82,7 +138,10 @@
         "notEnrolled": "Not in this subgroup.",
         "noQuarter": "This week is outside the school quarters.",
         "retry": "Retry",
-        "submitPartial": "{n} marks could not be saved.",
+        "present": "Present",
+        "absent": "Absent",
+        "unmarked": "Unmarked",
+        "unsavedOfferings": "Unsaved offerings: {offerings}.",
         "submit": "Submit",
         "submitted": "Attendance submitted",
         "submitFailed": "Could not submit attendance.",
@@ -156,6 +215,7 @@
         "delete": "Delete",
         "save": "Save",
         "cancel": "Cancel",
+        "noMatchingOptions": "No matching options",
         "search": "Search",
         "filter": "Filter",
         "actions": "Actions",
@@ -1315,6 +1375,8 @@
         "ariaDialog": "File preview"
     },
     "myClass": {
+        "emptyRecords": "No entries yet",
+        "latest": "Latest entry",
         "subjectsAndGrades": "Subjects & grades",
         "noHomeroomClass": "You don't have a homeroom class this academic year."
     },
@@ -1439,10 +1501,12 @@
             "emptyCanEdit": "No reading entries yet. Add the first book."
         },
         "reports": {
+            "description": "With APM (Academic Progress Monitoring), students regularly complete short tasks on topics they’ve already studied. The results help teachers see what your child understands and where extra practice would help.",
+            "gradeNote": "APM results do not affect quarterly grades.",
             "colDate": "Created",
             "open": "Open",
-            "empty": "No AI reports have been generated yet.",
-            "emptyCanGenerate": "No AI reports yet. Generate the first one for a quarter.",
+            "empty": "No reports are available yet.",
+            "emptyCanGenerate": "No reports yet. Choose a quarter to create the first one.",
             "status": {
                 "pending": "Queued",
                 "generating": "Generating",
@@ -1471,7 +1535,7 @@
                 "wellbeing": "Wellbeing",
                 "achievements": "Achievements",
                 "reading": "Reading",
-                "reports": "Reports",
+                "reports": "APM",
                 "personalInfo": "Personal info"
             },
             "invalidId": "Invalid student ID.",

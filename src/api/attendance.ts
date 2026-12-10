@@ -3,6 +3,18 @@ import { type ListResponse, unwrapList, unwrapPaginated } from './client'
 
 export type AttendanceStatus = 'present' | 'absent'
 
+export interface AttendanceMark {
+  session: number
+  student: number
+  status: AttendanceStatus | null
+}
+
+export function saveOfferingAttendanceApi(offeringId: number, date: string, marks: AttendanceMark[]) {
+  return api.post<(AttendanceMark & { id: number | null })[]>(
+    `/offerings/${offeringId}/attendance/bulk/`, { date, marks },
+  )
+}
+
 /** One student's attendance for one scheduled lesson on one date. */
 export interface AttendanceRecord {
   id: number
@@ -50,7 +62,19 @@ export async function getSessionAttendanceApi(
     `/schedule-sessions/${sessionId}/attendance/`,
     { params },
   )
-  return { data: unwrapList(data) }
+  return { data: unwrapList(data), hasNext: !Array.isArray(data) && Boolean(data.next) }
+}
+
+/** Read every saved mark before treating a missing cell as unmarked. */
+export async function getSessionDayMarks(session: number, date: string) {
+  const records: AttendanceRecord[] = []
+  let page = 1
+  while (true) {
+    const { data, hasNext } = await getSessionAttendanceApi(session, { date, page, page_size: 200 })
+    records.push(...data)
+    if (!hasNext) return records
+    page++
+  }
 }
 
 export function createSessionAttendanceApi(

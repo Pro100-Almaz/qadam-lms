@@ -218,6 +218,7 @@
 </template>
 
 <script setup lang="ts">
+import { useHomerooms } from '@/stores/homerooms'
 import { computed, watch, type Component } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -227,7 +228,8 @@ import {
   Users,
   CalendarDays,
   ClipboardList,
-  UserPlus,
+  ChartColumn,
+  School,
   LayoutDashboard,
   Briefcase,
   Puzzle,
@@ -265,6 +267,7 @@ interface MenuGroup {
 }
 
 const route = useRoute();
+const homerooms = useHomerooms();
 const { t } = useI18n();
 const { activeRoles: roles } = useAuth();
 
@@ -379,11 +382,7 @@ const menuGroups = computed<MenuGroup[]>(() => {
       name: t("nav.workload"),
       path: "/teacher/workload",
     },
-    // {
-    //   icon: UserCircle,
-    //   name: t("nav.myStudent"),
-    //   path: "/my-student",
-    // },
+    ...(homerooms.groups.length ? [{ icon: Users, name: t("nav.myClass"), path: "/teacher/my-class" }] : []),
     {
       icon: ClipboardList,
       name: t("nav.myLessons"),
@@ -426,14 +425,18 @@ const menuGroups = computed<MenuGroup[]>(() => {
           },
         ]
       : []),
-    {
+    );
+  }
+
+  if (isTeacher.value && !isAdmin.value) {
+    managementItems.push({
       icon: Users,
       name: t("nav.teachers"),
       path: "/teachers",
     });
   }
 
-  if (isAdmin.value || isPsychologist.value || isTeacher.value) {
+  if (!isAdmin.value && (isPsychologist.value || isTeacher.value)) {
     managementItems.push({
       icon: GraduationCap,
       name: t("nav.students"),
@@ -455,11 +458,28 @@ const menuGroups = computed<MenuGroup[]>(() => {
   }
 
   if (isAdmin.value) {
-    managementItems.push({
-      icon: UserPlus,
-      name: t("nav.register"),
-      path: "/register",
-    });
+    managementItems.push(
+      { icon: BookOpen, name: t("nav.subjects"), path: "/admin/subjects" },
+      { icon: ChartColumn, name: t("nav.analytics"), path: "/admin/analytics" },
+      {
+        icon: Users,
+        name: t("nav.users"),
+        subItems: [
+          { name: t("nav.staff"), path: "/teachers" },
+          { name: t("nav.parent"), path: "/admin/users/parents" },
+          { name: t("nav.students"), path: "/students" },
+          { name: t("nav.addNewUser"), path: "/register" },
+        ],
+      },
+      {
+        icon: School,
+        name: t("nav.classGroups"),
+        subItems: [
+          { name: t("nav.enrollment"), path: "/admin/class-groups/enrollment" },
+          { name: t("nav.subjects"), path: "/admin/class-groups/subjects" },
+        ],
+      },
+    );
   }
 
   if (managementItems.length > 0) {
@@ -479,7 +499,7 @@ const menuGroups = computed<MenuGroup[]>(() => {
 
 const isActive = (path?: string) =>
   route.path === path
-  || (['/clubs', '/homeworks', '/grading', '/students'].includes(path ?? '') && route.path.startsWith(`${path}/`));
+  || (['/clubs', '/homeworks', '/grading', '/admin/users/parents', '/teachers', '/students'].includes(path ?? '') && route.path.startsWith(`${path}/`));
 
 const toggleSubmenu = (groupIndex: number, itemIndex: number) => {
   const key = `${groupIndex}-${itemIndex}`;

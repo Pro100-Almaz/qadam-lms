@@ -79,6 +79,9 @@
                 <th class="px-5 py-3.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   {{ $t('teachers.phone') }}
                 </th>
+                <th v-if="auth.isAdmin" class="px-5 py-3.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                  {{ $t('parents.lastSeen') }}
+                </th>
                 <th class="px-5 py-3.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400">
                   {{ $t('common.actions') }}
                 </th>
@@ -117,6 +120,9 @@
                 <td class="px-5 py-4">
                   <span class="text-sm text-gray-700 dark:text-gray-300">{{ teacher.user.phone_number || '—' }}</span>
                 </td>
+                <td v-if="auth.isAdmin" class="px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
+                  <LastSeenAt :value="teacher.last_seen_at ?? null" />
+                </td>
                 <td class="px-5 py-4 text-right">
                   <div class="relative inline-block" :ref="el => setActionRef(el, teacher.id)">
                     <button
@@ -148,7 +154,7 @@
                 </td>
               </tr>
               <tr v-if="filteredTeachers.length === 0">
-                <td colspan="4" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                <td :colspan="auth.isAdmin ? 5 : 4" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
                   {{ $t('common.noData') }}
                 </td>
               </tr>
@@ -180,12 +186,15 @@ import {
   Eye,
   Pencil,
 } from 'lucide-vue-next'
+import { useAuthStore } from '@/stores/auth'
+import LastSeenAt from '@/components/common/LastSeenAt.vue'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 import { getTeachersApi } from '@/api/teachers'
 import type { Teacher } from '@/types/teacher'
 
 const { t } = useI18n()
+const auth = useAuthStore()
 const router = useRouter()
 
 const teachers = ref<Teacher[]>([])

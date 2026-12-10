@@ -3,7 +3,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-theme-xl font-semibold text-gray-800 dark:text-white/90">{{ t('students.readingList') }}</h2>
       <button
-        v-if="canEdit"
+        v-if="canEdit && !studentName"
         type="button"
         class="flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-theme-sm font-medium text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         @click="openAdd"
@@ -63,14 +63,21 @@
         <BookText class="mb-2 h-8 w-8 text-gray-300 dark:text-gray-600" aria-hidden="true" />
         <p class="text-theme-sm text-gray-500 dark:text-gray-400">{{ canEdit ? t('studentDetail.reading.emptyCanEdit') : t('studentDetail.reading.empty') }}</p>
       </div>
-      <Pagination v-if="total > 0" v-model:current-page="page" v-model:page-size="pageSize" :total="total" :page-sizes="[10, 20, 50]" />
     </div>
+
+    <Pagination
+      v-if="!error && total > 0"
+      v-model:current-page="page"
+      v-model:page-size="pageSize"
+      :total="total"
+      :page-sizes="[10, 20, 50]"
+    />
 
     <Modal v-if="showModal" :full-screen-backdrop="true" @close="closeModal">
       <template #body>
         <div class="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-md dark:border-gray-800 dark:bg-gray-900">
           <div class="mb-5 flex items-center justify-between">
-            <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">{{ editingId ? t('students.editReadingEntry') : t('students.addReadingEntry') }}</h3>
+            <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">{{ editingId ? t('students.editReadingEntry') : t('students.addReadingEntry') }}<span v-if="studentName"> · {{ studentName }}</span></h3>
             <button type="button" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5" :aria-label="t('common.cancel')" @click="closeModal"><X class="h-5 w-5" aria-hidden="true" /></button>
           </div>
           <div class="space-y-4">
@@ -147,7 +154,8 @@ import type { CreateReadingEntryRequest, ReadingEntry } from '@/types/achievemen
 import { useToast } from '@/composables/useToast'
 import { currentIntlLocale } from '@/i18n'
 
-const props = defineProps<{ studentPk: number; canEdit: boolean }>()
+const emit = defineEmits<{ changed: [] }>()
+const props = defineProps<{ studentPk: number; studentName?: string; canEdit: boolean }>()
 
 const { t } = useI18n()
 const toast = useToast()
@@ -164,6 +172,9 @@ const academicYears = ref<AcademicYear[]>([])
 async function fetchYears() {
   try {
     academicYears.value = (await getAcademicYearsApi()).data
+    if (showModal.value && !editingId.value && form.value.academic_year == null) {
+      form.value.academic_year = academicYears.value.find(year => year.is_active)?.id ?? null
+    }
   } catch {
     toast.error(t('common.serverError'))
   }
@@ -287,6 +298,7 @@ async function submit() {
     }
     if (editingId.value) await updateReadingEntryApi(editingId.value, payload)
     else await createReadingEntryApi(props.studentPk, payload)
+    emit('changed')
     const wasEdit = !!editingId.value
     closeModal()
     if (wasEdit || page.value === 1) await fetchPage()
@@ -299,9 +311,10 @@ async function submit() {
 }
 
 async function remove(id: number) {
-  if (!confirm(t('students.confirmDeleteReadingEntry'))) return
+  if (!confirm([props.studentName, t('students.confirmDeleteReadingEntry')].filter(Boolean).join(' — '))) return
   try {
     await deleteReadingEntryApi(id)
+    emit('changed')
     if (rows.value.length === 1 && page.value > 1) page.value -= 1
     else await fetchPage()
   } catch {
@@ -310,4 +323,5 @@ async function remove(id: number) {
 }
 
 onBeforeUnmount(clearCover)
+defineExpose({ openAdd })
 </script>

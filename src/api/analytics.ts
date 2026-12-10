@@ -774,6 +774,7 @@ export interface ClassAttendanceOverviewParams {
 
 export interface ClassAttendanceStudentRow extends AttendanceCounts {
   student: AnalyticsStudent
+  student_user_id: number
   /** 1 is the best attendance. Ties share the better rank. */
   rank: number
 }

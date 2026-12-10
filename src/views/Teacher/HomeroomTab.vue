@@ -10,13 +10,6 @@
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <GradeReportButton
-              :classes="reportClasses"
-              :default-class-group-id="data.class_group_id"
-              :classes-loading="subjectsLoading"
-              allow-student-scope
-              allow-layout-choice
-            />
             <div class="flex items-center gap-2 rounded-lg bg-brand-50 px-4 py-2 dark:bg-brand-500/10">
               <Users class="h-4 w-4 text-brand-500" />
               <span class="text-sm font-semibold text-brand-600 dark:text-brand-400">
@@ -28,24 +21,7 @@
       </div>
     </div>
 
-    <div class="flex w-full overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900 sm:w-fit">
-      <button
-        v-for="tab in classViewTabs"
-        :key="tab.key"
-        type="button"
-        class="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition sm:flex-none sm:px-4"
-        :class="activeClassView === tab.key
-          ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400'
-          : 'text-gray-500 hover:bg-gray-50 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-300'"
-        @click="activeClassView = tab.key"
-      >
-        <component :is="tab.icon" class="h-4 w-4 shrink-0" />
-        <span class="truncate">{{ tab.label }}</span>
-      </button>
-    </div>
-
     <div
-      v-if="activeClassView === 'students'"
       class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900"
     >
       <div class="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
@@ -151,11 +127,6 @@
       </div>
     </div>
 
-    <ClassGradingSection
-      v-if="activeClassView === 'subjects'"
-      :class-group-id="data.class_group_id"
-    />
-
     <StudentStatisticsModal
       v-if="statsStudent"
       :open="Boolean(statsStudent)"
@@ -166,16 +137,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChartColumnBig, ClipboardList, Eye, Users } from 'lucide-vue-next'
+import { ChartColumnBig, Eye, Users } from 'lucide-vue-next'
 import StudentStatisticsModal, {
   type StatisticsStudentTarget,
 } from '@/components/analytics/StudentStatisticsModal.vue'
-import GradeReportButton from '@/components/grading/GradeReportButton.vue'
-import ClassGradingSection from '@/components/grading/ClassGradingSection.vue'
-import type { GradeReportClassOption } from '@/components/grading/GradeReportModal.vue'
-import { useSubjectNameLookup } from '@/composables/useSubjectNameLookup'
 import { getStudentsApi } from '@/api/students'
 import type { Student } from '@/types/student'
 import type { HomeroomTeacherDashboard } from '@/types/teacherDashboard'
@@ -187,37 +154,6 @@ const students = ref<Student[]>([])
 const studentsLoading = ref(true)
 const studentsError = ref(false)
 const statsStudent = ref<StatisticsStudentTarget | null>(null)
-
-type ClassView = 'students' | 'subjects'
-
-const activeClassView = ref<ClassView>('students')
-
-const classViewTabs = computed(() => [
-  { key: 'students' as const, label: t('students.title'), icon: Users },
-  { key: 'subjects' as const, label: t('myClass.subjectsAndGrades'), icon: ClipboardList },
-])
-
-const {
-  loading: subjectsLoading,
-  load: loadSubjectNames,
-  toOptions: subjectOptionsFor,
-} = useSubjectNameLookup()
-
-const classSubjectNames = computed(() => {
-  const names = new Set<string>()
-  props.data.students.forEach(student => {
-    student.subjects.forEach(subject => names.add(subject.subject_name))
-  })
-  return [...names].sort()
-})
-
-const reportClasses = computed<GradeReportClassOption[]>(() => [
-  {
-    classGroupId: props.data.class_group_id,
-    displayName: props.data.class_group,
-    subjects: subjectOptionsFor(classSubjectNames.value),
-  },
-])
 
 function studentName(student: Student): string {
   return `${student.user.last_name} ${student.user.first_name}`.trim() || student.user.username
@@ -241,8 +177,5 @@ async function fetchStudents() {
   }
 }
 
-onMounted(() => {
-  fetchStudents()
-  loadSubjectNames()
-})
+onMounted(fetchStudents)
 </script>

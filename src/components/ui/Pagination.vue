@@ -3,7 +3,8 @@
     <!-- Page size selector -->
     <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
       <span>{{ $t('pagination.show') }}</span>
-      <div ref="pageSizeDropdownRef" class="relative">
+      <span v-if="pageSizes.length === 1">{{ pageSize }}</span>
+      <div v-else ref="pageSizeDropdownRef" class="relative">
         <button
           type="button"
           class="flex h-9 min-w-16 items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-2 text-sm text-gray-700 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
@@ -46,18 +47,20 @@
       <button
         @click="$emit('update:currentPage', currentPage - 1)"
         :disabled="currentPage <= 1"
+        :aria-label="$t('pagination.previous')"
         class="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 text-gray-500 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-white/5"
       >
         <ChevronLeft class="h-4 w-4" />
       </button>
 
-      <template v-for="page in visiblePages" :key="page">
+      <template v-for="(page, index) in visiblePages" :key="page === '...' ? 'gap-' + index : page">
         <span
           v-if="page === '...'"
           class="flex h-9 w-9 items-center justify-center text-sm text-gray-400"
         >...</span>
         <button
           v-else
+          :aria-current="page === currentPage ? 'page' : undefined"
           @click="$emit('update:currentPage', page as number)"
           class="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-medium transition"
           :class="
@@ -73,6 +76,7 @@
       <button
         @click="$emit('update:currentPage', currentPage + 1)"
         :disabled="currentPage >= totalPages"
+        :aria-label="$t('pagination.next')"
         class="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 text-gray-500 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-white/5"
       >
         <ChevronRight class="h-4 w-4" />

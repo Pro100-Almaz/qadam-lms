@@ -421,7 +421,7 @@ function startPolling() {
   if (pollTimer) return
   pollTimer = setInterval(async () => {
     try {
-      report.value = await getReportApi(reportId.value)
+      report.value = await getReportApi(reportId.value, true)
       if (report.value.status === 'completed' || report.value.status === 'failed') {
         if (pollTimer) clearInterval(pollTimer)
         pollTimer = null
