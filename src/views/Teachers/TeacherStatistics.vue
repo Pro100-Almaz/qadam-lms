@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-5 text-gray-800 dark:text-gray-100">
-    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <div v-if="!metricOnly" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div class="flex items-center gap-2.5">
         <CalendarDays aria-hidden="true" class="size-5 text-gray-500" />
         <h2 class="font-semibold">{{ t('statistics.quarter') }}</h2>
@@ -21,7 +21,7 @@
       <div v-if="data.rows.length > 1" role="group" :aria-label="t('teacherStats.sort.label')"
         class="flex flex-wrap items-center gap-1.5">
         <span class="mr-1 text-sm text-gray-500 dark:text-gray-400">{{ t('teacherStats.sort.label') }}</span>
-        <button v-for="option in sortOptions" :key="option.key" type="button"
+        <button v-for="option in visibleSortOptions" :key="option.key" type="button"
           class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-sm focus-visible:outline-brand-500"
           :class="sort.key === option.key
             ? 'border-brand-300 bg-brand-50 text-brand-700 dark:border-brand-700 dark:bg-brand-500/10 dark:text-brand-300'
@@ -35,9 +35,9 @@
           </span>
         </button>
       </div>
-      <div class="grid gap-5 xl:grid-cols-2 xl:gap-y-0"
+      <div class="grid gap-5" :class="{ 'xl:grid-cols-2 xl:gap-y-0': !metricOnly }"
         :style="{ '--list-rows': Math.max(1, data.rows.length), '--card-rows': Math.max(1, data.rows.length) + 3 }">
-        <section v-for="metric in metrics" :key="metric" class="min-w-0 overflow-hidden rounded-2xl xl:row-span-(--card-rows) xl:grid xl:grid-rows-subgrid border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+        <section v-for="metric in visibleMetrics" :key="metric" class="min-w-0 overflow-hidden rounded-2xl xl:row-span-(--card-rows) xl:grid xl:grid-rows-subgrid border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
           <header class="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-gray-800">
             <div class="flex items-center gap-2.5">
               <div class="grid size-9 shrink-0 place-items-center rounded-xl"
@@ -46,7 +46,7 @@
               </div>
               <h3 class="font-semibold">{{ t('teacherStats.' + metric) }}</h3>
             </div>
-            <div v-if="metric === 'grading'" class="w-full min-w-0 sm:w-48">
+            <div v-if="metric === 'grading' && !metricOnly" class="w-full min-w-0 sm:w-48">
               <SelectMenu
                 v-model="category"
                 :options="categoryOptions"
@@ -108,12 +108,18 @@ import StatePanel from '@/components/analytics/StatePanel.vue'
 import SelectMenu from '@/components/ui/SelectMenu.vue'
 import { getTeacherStatistics, type Fulfillment, type TeacherStatistics } from '@/api/teachers'
 
-const props = defineProps<{ userId: number }>()
+const props = defineProps<{
+  userId: number
+  metricOnly?: Metric
+  initialQuarter?: number | null
+  initialCategory?: string
+}>()
 const { t, locale } = useI18n()
 const metrics = ['attendance', 'grading'] as const
+const visibleMetrics = computed(() => props.metricOnly ? [props.metricOnly] : metrics)
 const periods = [null, 1, 2, 3, 4]
-const quarter = ref<number | null>(null)
-const category = ref<string | number | null>(null)
+const quarter = ref<number | null>(props.initialQuarter ?? null)
+const category = ref<string | number | null>(props.initialCategory || null)
 const data = ref<TeacherStatistics | null>(null)
 const categoryOptions = computed(() =>
   data.value?.categories.map(({ code, name }) => ({ value: code, label: name })) ?? [],
@@ -130,6 +136,10 @@ const sortOptions = [
   { key: 'attendance', label: 'teacherStats.sort.attendance' },
   { key: 'grading', label: 'teacherStats.sort.grading' },
 ] as const
+const visibleSortOptions = computed(() => sortOptions.filter(({ key }) =>
+  !props.metricOnly || key === 'class_group' || key === 'subject' || key === props.metricOnly,
+))
+watch(() => props.metricOnly, () => { sort.value = { key: 'subject', descending: false } })
 type SortKey = typeof sortOptions[number]['key']
 const sort = ref<{ key: SortKey; descending: boolean }>({ key: 'subject', descending: false })
 

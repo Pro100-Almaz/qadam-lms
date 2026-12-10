@@ -67,7 +67,7 @@ const router = createRouter({
     {
       path: '/admin/analytics',
       name: 'AdminAnalytics',
-      component: adminPlaceholder,
+      component: () => import('../views/Admin/AdminAnalytics.vue'),
       meta: { titleKey: 'nav.analytics', roles: adminRoles },
     },
     {

@@ -1,4 +1,26 @@
 {
+    "schoolReports": {
+        "teacher-fill": "Teacher fill rate",
+        "student-attendance": "Student attendance",
+        "assignment-results": "Assignment results",
+        "teaching-workload": "Teaching workload",
+        "noYear": "No active academic year",
+        "score": "Average score",
+        "coverage": "Marks entered / possible",
+        "scoreNote": "Each recorded mark counts equally as a percentage of the assignment’s maximum. The average includes zero marks and excludes empty entries.",
+        "hours": "Scheduled hours",
+        "classes": "Classes",
+        "offerings": "Subject offerings",
+        "hoursNote": "Hours follow the timetable through today. Each assigned teacher receives the full duration of a shared session.",
+        "searchTeacher": "Search teachers",
+        "fillHelp": "How are fill rates calculated?",
+        "fillNote": "A register is complete when every enrolled student is marked. An assignment is complete when its category’s grading threshold is met. Shared offerings count for each assigned teacher.",
+        "fillRate": "Overall fill rate",
+        "monthly": "Attendance by month",
+        "byClass": "Attendance by class",
+        "recorded": "Recorded marks",
+        "attendanceNote": "Attendance is the share of recorded student marks marked present. Empty register entries are excluded."
+    },
     "teacherStats": {
         "attendance": "Attendance recorded",
         "grading": "Assignments graded",

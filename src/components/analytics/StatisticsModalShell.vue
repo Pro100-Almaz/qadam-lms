@@ -3,6 +3,10 @@
     <Transition name="fade">
       <div
         v-if="open"
+        ref="dialog"
+        tabindex="-1"
+        @keydown.esc.stop="emit('close')"
+        @keydown.tab="cycleFocus"
         class="fixed inset-0 z-[100000] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-3 sm:items-center sm:p-4"
         role="dialog"
         aria-modal="true"
@@ -91,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from 'lucide-vue-next'
 import { useBackdropClose } from '@/composables/useBackdropClose'
@@ -122,6 +126,34 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 
 const { t } = useI18n()
 const backdrop = useBackdropClose(() => emit('close'))
+
+const dialog = ref<HTMLElement | null>(null)
+
+watch(() => props.open, (open, _, onCleanup) => {
+  if (!open) return
+  const trigger = document.activeElement
+  void nextTick(() => dialog.value?.focus())
+  onCleanup(() => {
+    if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
+  })
+}, { immediate: true })
+
+function cycleFocus(event: KeyboardEvent) {
+  const controls = dialog.value?.querySelectorAll<HTMLElement>(
+    'button:enabled, select:enabled, input:enabled, a[href], [tabindex="0"]',
+  )
+  if (!controls?.length) return
+  const visible = Array.from(controls).filter(el => el.getClientRects().length)
+  const first = visible[0]
+  const last = visible[visible.length - 1]
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.value)) {
+    event.preventDefault()
+    last?.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first?.focus()
+  }
+}
 
 const WIDTHS = { md: 'max-w-3xl', lg: 'max-w-4xl', xl: 'max-w-6xl' } as const
 
