@@ -22,7 +22,7 @@
       <p class="text-base font-medium text-gray-800 dark:text-white/90">{{ loadError }}</p>
     </div>
 
-    <div v-else class="space-y-5">
+    <div v-else class="min-w-0 space-y-4 sm:space-y-5">
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 class="text-xl font-bold text-gray-800 dark:text-white/90">{{ t('attendance.title') }}</h1>
@@ -89,17 +89,18 @@
         </div>
 
         <!-- Day tabs -->
-        <div class="flex gap-1 overflow-x-auto rounded-xl border border-gray-200 bg-white p-1.5 custom-scrollbar dark:border-gray-800 dark:bg-gray-900">
+        <div class="grid grid-cols-5 gap-1 rounded-xl border border-gray-200 bg-white p-1 sm:p-1.5 dark:border-gray-800 dark:bg-gray-900">
           <button
             v-for="day in schoolDays"
             :key="day"
             type="button"
             :class="[
-              'flex min-w-[104px] flex-1 flex-col items-center rounded-lg px-3 py-2 text-sm transition',
+              'flex min-h-11 min-w-0 flex-col items-center justify-center rounded-lg px-1 py-2 text-sm transition sm:px-3',
               day === selectedDay
                 ? 'bg-brand-600 text-white shadow-theme-xs'
                 : 'text-gray-600 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-800',
             ]"
+            :aria-pressed="day === selectedDay"
             @click="selectedDay = day"
           >
             <span class="font-medium capitalize">{{ weekdayName(day) }}</span>
@@ -111,32 +112,29 @@
 
         <!-- Attendance sheet -->
         <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
-            <div>
-              <h2 class="flex items-center gap-2 text-base font-semibold text-gray-800 dark:text-white/90">
-                {{ selectedClassroom?.display_name }}
-                <span
-                  v-if="hasUnsavedChanges"
-                  class="rounded-full bg-warning-50 px-2 py-0.5 text-[11px] font-medium text-warning-700 dark:bg-warning-500/10 dark:text-warning-400"
-                >
-                  {{ t('attendance.unsaved') }}
-                </span>
-              </h2>
-              <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ t('attendance.legend') }}</p>
-            </div>
-            <div class="flex items-center gap-2">
+          <div class="flex flex-col gap-3 border-b border-gray-200 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5 sm:py-4 dark:border-gray-800">
+            <h2 class="flex min-w-0 flex-wrap items-center gap-2 text-base font-semibold text-gray-800 dark:text-white/90">
+              {{ selectedClassroom?.display_name }}
+              <span
+                v-if="hasUnsavedChanges"
+                class="rounded-full bg-warning-50 px-2 py-0.5 text-[11px] font-medium text-warning-700 dark:bg-warning-500/10 dark:text-warning-400"
+              >
+                {{ t('attendance.unsaved') }}
+              </span>
+            </h2>
+            <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               <button
                 type="button"
-                :disabled="!students.length || !editableLessons.length"
-                class="h-9 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                :disabled="!canMark"
+                class="min-h-11 rounded-lg border border-gray-300 px-2 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-50 sm:min-h-9 sm:px-3 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 @click="setAllForDay(true)"
               >
                 {{ t('attendance.markAll') }}
               </button>
               <button
                 type="button"
-                :disabled="!students.length || !editableLessons.length"
-                class="h-9 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                :disabled="!canMark"
+                class="min-h-11 rounded-lg border border-gray-300 px-2 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-50 sm:min-h-9 sm:px-3 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 @click="setAllForDay(false)"
               >
                 {{ t('attendance.clearAll') }}
@@ -144,7 +142,7 @@
               <button
                 type="button"
                 :disabled="!canSubmit"
-                class="flex h-9 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                class="col-span-2 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
                 @click="submitDay"
               >
                 <Loader2 v-if="submitting" class="h-4 w-4 animate-spin" />
@@ -195,9 +193,9 @@
             {{ t('attendance.noLessons') }}
           </div>
 
-          <div v-else class="max-w-full overflow-x-auto custom-scrollbar">
-            <table class="w-full min-w-[900px] border-collapse">
-              <colgroup>
+          <div v-else role="region" :aria-label="t('attendance.title')" tabindex="0" class="max-w-full overflow-x-auto overscroll-x-contain custom-scrollbar focus-visible:outline-brand-500">
+            <table class="w-full border-collapse xl:min-w-[900px]">
+              <colgroup class="hidden xl:table-column-group">
                 <col />
                 <col
                   v-for="index in displayColumnCount"
@@ -209,7 +207,7 @@
               <thead>
                 <tr class="border-b border-gray-200 dark:border-gray-800">
                   <th
-                    class="sticky left-0 z-10 border-r border-gray-100 bg-gray-50 px-5 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-400"
+                    class="sticky left-0 z-10 border-r border-gray-100 bg-gray-50 px-2 py-3 sm:px-3 xl:px-5 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-400"
                   >
                     {{ t('attendance.studentsColumn') }}
                   </th>
@@ -218,7 +216,7 @@
                     v-for="lesson in dayLessons"
                     :key="lesson.sessionId"
                     :class="[
-                      'min-w-[112px] border-l border-gray-100 px-2 py-2 text-center text-[11px] font-medium text-gray-500 dark:border-gray-800 dark:text-gray-400',
+                      'min-w-24 border-l xl:min-w-[112px] border-gray-100 px-2 py-2 text-center text-[11px] font-medium text-gray-500 dark:border-gray-800 dark:text-gray-400',
                       lesson.editable ? 'bg-gray-50 dark:bg-gray-800/60' : 'bg-gray-100/70 dark:bg-gray-800/30',
                     ]"
                   >
@@ -228,7 +226,7 @@
                       {{ formatTimeRange(lesson.timeStart, lesson.timeEnd) }}
                     </span>
                     <span
-                      class="mt-0.5 block truncate text-[11px] font-normal text-gray-500 dark:text-gray-400"
+                      class="mx-auto mt-0.5 block max-w-28 break-words whitespace-normal text-[11px] xl:max-w-none xl:truncate font-normal text-gray-500 dark:text-gray-400"
                       :title="lesson.subjectName"
                     >
                       {{ lesson.subjectName || '—' }}
@@ -236,7 +234,7 @@
                     <!-- Only part of the class sits in this one; the column says whose. -->
                     <span
                       v-if="lesson.groupName"
-                      class="mt-0.5 block truncate text-[10px] font-medium text-brand-600 dark:text-brand-400"
+                      class="mx-auto mt-0.5 block max-w-28 break-words whitespace-normal text-[10px] xl:max-w-none xl:truncate font-medium text-brand-600 dark:text-brand-400"
                       :title="lesson.groupName"
                     >
                       {{ lesson.groupName }}
@@ -245,8 +243,9 @@
                     <input
                       v-if="lesson.editable && lessonStudents(lesson).length > 1"
                       type="checkbox"
-                      class="mt-1.5 h-3.5 w-3.5 rounded border-gray-300 text-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900"
+                      class="mt-1.5 size-6 rounded xl:size-3.5 border-gray-300 text-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900"
                       :checked="isColumnFull(lesson)"
+                      :disabled="submitting"
                       :aria-label="`${t('attendance.markColumn')} ${lesson.subjectName}`"
                       @change="toggleColumn(lesson, ($event.target as HTMLInputElement).checked)"
                     />
@@ -258,7 +257,7 @@
                     v-for="index in fillerColumns"
                     :key="`filler-${index}`"
                     aria-hidden="true"
-                    class="border-l border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-800/60"
+                    class="hidden border-l border-gray-100 xl:table-cell bg-gray-50 dark:border-gray-800 dark:bg-gray-800/60"
                   ></th>
                   <th
                     class="border-l border-gray-100 bg-gray-50 px-3 py-3 text-center text-[11px] font-medium uppercase text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-400"
@@ -273,33 +272,34 @@
                   :key="student.student_id"
                   class="border-b border-gray-100 last:border-0 hover:bg-gray-50/70 dark:border-gray-800 dark:hover:bg-gray-800/40"
                 >
-                  <td class="sticky left-0 z-10 border-r border-gray-100 bg-white px-5 py-2.5 dark:border-gray-800 dark:bg-gray-900">
-                    <div class="flex items-center gap-3">
+                  <td class="sticky left-0 z-10 border-r border-gray-100 bg-white px-2 py-1.5 sm:px-3 xl:px-5 xl:py-2.5 dark:border-gray-800 dark:bg-gray-900">
+                    <div class="flex w-[clamp(7rem,36vw,13rem)] items-center gap-1 xl:w-auto xl:gap-3">
                       <!-- One markable lesson is not a row to mark; the cell itself is. -->
                       <input
                         v-if="editableLessonsOf(student.student_id).length > 1"
                         type="checkbox"
-                        class="h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 text-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900"
+                        class="size-6 shrink-0 cursor-pointer xl:size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900"
                         :checked="isRowFull(student.student_id)"
+                        :disabled="submitting"
                         :aria-label="`${t('attendance.markRow')} ${student.full_name}`"
                         :title="t('attendance.markRow')"
                         @change="toggleRow(student.student_id, ($event.target as HTMLInputElement).checked)"
                       />
                       <!-- Keeps the names in one line with or without a checkbox. -->
-                      <span v-else class="h-4 w-4 shrink-0" aria-hidden="true"></span>
+                      <span v-else class="hidden size-4 shrink-0 xl:block" aria-hidden="true"></span>
                       <img
                         v-if="student.avatar"
                         :src="student.avatar"
                         :alt="student.full_name"
-                        class="h-8 w-8 shrink-0 rounded-full object-cover"
+                        class="hidden size-8 shrink-0 rounded-full object-cover xl:block"
                       />
                       <span
                         v-else
-                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400"
+                        class="hidden size-8 shrink-0 items-center justify-center xl:flex rounded-full bg-brand-50 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400"
                       >
                         {{ initials(student.full_name) }}
                       </span>
-                      <span class="whitespace-nowrap text-sm font-medium text-gray-800 dark:text-white/90">
+                      <span class="min-w-0 wrap-anywhere text-sm leading-snug font-medium text-gray-800 xl:whitespace-nowrap dark:text-white/90">
                         {{ student.full_name }}
                       </span>
                     </div>
@@ -308,24 +308,18 @@
                     v-for="lesson in dayLessons"
                     :key="lesson.sessionId"
                     :class="[
-                      'border-l border-gray-100 px-2 py-2.5 text-center dark:border-gray-800',
+                      'border-l border-gray-100 px-2 py-1 text-center xl:py-2.5 dark:border-gray-800',
                       attends(lesson, student.student_id) && isPresent(lesson.sessionId, student.student_id)
                         ? 'bg-success-50/60 dark:bg-success-500/5'
                         : '',
                     ]"
                   >
-                    <input
+                    <AttendanceMarkButton
                       v-if="attends(lesson, student.student_id)"
-                      type="checkbox"
-                      :class="[
-                        'h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900',
-                        lesson.editable ? 'cursor-pointer' : 'cursor-not-allowed opacity-60',
-                      ]"
-                      :checked="isPresent(lesson.sessionId, student.student_id)"
-                      :disabled="!lesson.editable"
-                      :title="lesson.editable ? undefined : t('attendance.otherTeacher')"
-                      :aria-label="`${student.full_name} — ${lesson.subjectName}`"
-                      @change="setPresent(lesson.sessionId, student.student_id, ($event.target as HTMLInputElement).checked)"
+                      :status="cellStatus(lesson.sessionId, student.student_id)"
+                      :label="`${student.full_name} — ${lesson.subjectName}`"
+                      :disabled="!lesson.editable || submitting"
+                      @change="setMark(lesson.sessionId, student.student_id, $event)"
                     />
                     <!-- Not in this subgroup: there is no lesson of theirs to mark. -->
                     <span
@@ -339,7 +333,7 @@
                     v-for="index in fillerColumns"
                     :key="`filler-${index}`"
                     aria-hidden="true"
-                    class="border-l border-gray-100 dark:border-gray-800"
+                    class="hidden border-l border-gray-100 xl:table-cell dark:border-gray-800"
                   ></td>
                   <td class="border-l border-gray-100 px-3 py-2.5 text-center dark:border-gray-800">
                     <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">
@@ -350,7 +344,7 @@
               </tbody>
               <tfoot>
                 <tr class="border-t border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-800/60">
-                  <td class="sticky left-0 z-10 border-r border-gray-100 bg-gray-50 px-5 py-3 text-xs font-medium uppercase tracking-wider text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-400">
+                  <td class="sticky left-0 z-10 border-r border-gray-100 bg-gray-50 px-2 py-3 sm:px-3 xl:px-5 text-xs font-medium uppercase tracking-wider text-gray-500 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-400">
                     {{ t('attendance.presentPerLesson') }}
                   </td>
                   <td
@@ -364,7 +358,7 @@
                     v-for="index in fillerColumns"
                     :key="`filler-${index}`"
                     aria-hidden="true"
-                    class="border-l border-gray-100 dark:border-gray-800"
+                    class="hidden border-l border-gray-100 xl:table-cell dark:border-gray-800"
                   ></td>
                   <td class="border-l border-gray-100 px-3 py-3 text-center text-sm font-semibold text-gray-700 dark:border-gray-800 dark:text-gray-300">
                     {{ dayPresentCount }}
@@ -384,6 +378,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertCircle, Check, CircleAlert, Loader2, ShieldAlert } from 'lucide-vue-next'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
+import AttendanceMarkButton from '@/components/attendance/AttendanceMarkButton.vue'
 import AttendanceToolbar from '@/components/attendance/AttendanceToolbar.vue'
 import StatisticsButton from '@/components/analytics/StatisticsButton.vue'
 import type { StatisticsOfferingOption } from '@/components/analytics/ClassStatisticsModal.vue'
@@ -399,13 +394,12 @@ import {
   type SubjectScheduleFilters,
 } from '@/api/schedule'
 import {
-  createSessionAttendanceApi,
-  getSessionAttendanceApi,
-  updateAttendanceRecordApi,
+  saveOfferingAttendanceApi,
+  getSessionDayMarks,
+  type AttendanceMark,
   type AttendanceStatus,
 } from '@/api/attendance'
 import { useToast } from '@/composables/useToast'
-import { isForbiddenError } from '@/utils/apiErrors'
 import type { UserRole } from '@/types/auth'
 import type { ClassStudent, TeacherClassGroup } from '@/types/teacherDashboard'
 import type { QuarterDates } from '@/types/academic'
@@ -432,19 +426,16 @@ const canView = computed(() =>
 
 const calendarLocale = computed(() => toCalendarLocale(locale.value))
 
-/** One page has to cover a class group's whole quarter / a lesson's whole day. */
+/** Page size for a class group's quarter schedules. */
 const PAGE_SIZE = 200
-/** The API writes one attendance row at a time, so a sheet is many small calls. */
-const WRITE_CONCURRENCY = 6
 
 const classesLoading = ref(true)
-const sheetLoading = ref(false)
+const pendingLoads = ref(0)
+const sheetLoading = computed(() => pendingLoads.value > 0)
 const submitting = ref(false)
 const loadError = ref<string | null>(null)
 /** Sheet-level failure — leaves the toolbar usable so another day can be picked. */
 const sheetError = ref<string | null>(null)
-/** Dates with edits that have not been submitted yet. */
-const unsavedDays = ref<Set<string>>(new Set())
 
 const classrooms = ref<TeacherClassGroup[]>([])
 const classroomId = ref<number | null>(null)
@@ -481,8 +472,6 @@ const academicYearId = ref<number | null>(null)
 const selectedClassroom = computed(
   () => classrooms.value.find(item => item.class_group_id === classroomId.value) ?? null,
 )
-/** Legacy rule for free entries without `can_edit`: the class's homeroom teacher marks them. */
-const isHomeroomOfSelected = computed(() => selectedClassroom.value?.is_homeroom === true)
 const selectedWeek = computed(
   () => weeks.value.find(week => week.id === weekId.value) ?? weeks.value[0],
 )
@@ -578,6 +567,7 @@ const statisticsClassGroups = computed<StatisticsClassGroupOption[]>(() =>
  * either the caller's own (markable) or another teacher's (shown, read-only).
  */
 interface DayLesson {
+  offeringId: number | null
   sessionId: number
   /** `"09:00:00"`. Lessons are placed by time, so the range names the column. */
   timeStart: string
@@ -587,8 +577,7 @@ interface DayLesson {
   /** The subgroup this lesson is taught to, named on the column; `null` for the class's own. */
   groupName: string | null
   /**
-   * Who attends it: `null` when the whole class does — the ordinary case, and
-   * also a subgroup whose roster could not be read.
+   * Who attends it: `null` when the whole class does — the ordinary case.
    */
   studentIds: Set<number> | null
 }
@@ -611,14 +600,10 @@ function isManageable(schedule: SubjectSchedule, sessionId: number, ownBucket: b
   return manageableSessions.value.get(sessionId) === true
 }
 
-/**
- * The server's `can_edit` wins whenever it is sent, `false` included. Without
- * it, the pre-`can_edit` rules apply: free entries go to the homeroom teacher,
- * subjects to whoever `only_mine` lists them for.
- */
+/** Free schedule entries have no offering attendance register. */
 function canEditSchedule(schedule: SubjectSchedule, sessionId: number): boolean {
+  if (schedule.offering_id === null) return false
   if (typeof schedule.can_edit === 'boolean') return schedule.can_edit
-  if (schedule.type === 'other') return isHomeroomOfSelected.value
   return ownedSessions.value?.has(sessionId) ?? true
 }
 
@@ -631,7 +616,7 @@ function audienceOf(schedule: SubjectSchedule): Pick<DayLesson, 'groupName' | 's
   if (group == null || group === classroomId.value) return { groupName: null, studentIds: null }
   return {
     groupName: schedule.class_group?.name ?? null,
-    studentIds: subgroupStudents.value[group] ?? null,
+    studentIds: subgroupStudents.value[group] ?? new Set<number>(),
   }
 }
 
@@ -660,10 +645,7 @@ function editableLessonsOf(studentId: number): DayLesson[] {
  * The day's lessons in time order. `sessions` are the caller's own and
  * `other_sessions` the rest of the class group's timetable, so a lesson taken
  * by another teacher still shows its subject and marks — just not editable.
- *
- * Free entries now belong to the class group, so they arrive as schedules of
- * their own rather than only as foreign sessions: a break is a column like any
- * other, markable by the homeroom teacher who owns it.
+ * Free schedule entries are visible but cannot receive offering attendance.
  */
 const dayLessons = computed<DayLesson[]>(() => {
   if (!selectedDay.value) return []
@@ -677,8 +659,9 @@ const dayLessons = computed<DayLesson[]>(() => {
         sessionId: session.id,
         timeStart: session.time_start,
         timeEnd: session.time_end,
+        offeringId: session.offering_id,
         subjectName: session.subject_name,
-        editable: isManageable(schedule, session.id, false),
+        editable: session.offering_id !== null && isManageable(schedule, session.id, false),
         ...audienceOf(schedule),
       })
     }
@@ -692,6 +675,7 @@ const dayLessons = computed<DayLesson[]>(() => {
         sessionId: session.id,
         timeStart: session.time_start,
         timeEnd: session.time_end,
+        offeringId: schedule.offering_id,
         subjectName: schedule.title || schedule.description || '',
         editable: isManageable(schedule, session.id, true),
         ...audienceOf(schedule),
@@ -735,17 +719,24 @@ const editableLessons = computed(() =>
   scheduledLessons.value.filter(lesson => lesson.editable),
 )
 
-/** `${date}|${sessionId}|${studentId}` → present. What the checkboxes read. */
-const marks = ref<Record<string, boolean>>({})
-/** Same key → the row already on the backend, so submitting knows POST from PATCH. */
-const saved = ref<Record<string, { id: number; status: AttendanceStatus }>>({})
+// Keys identify one student's mark for a session on a particular date.
+const saved = ref<Record<string, AttendanceStatus>>({})
+const drafts = ref<Record<string, AttendanceStatus | null>>({})
+const hasUnsavedChanges = computed(() =>
+  Object.keys(drafts.value).some(key => key.startsWith(selectedDay.value + '|')),
+)
 
 function cellKey(sessionId: number, studentId: number, date = selectedDay.value): string {
   return `${date}|${sessionId}|${studentId}`
 }
 
+function cellStatus(sessionId: number, studentId: number): AttendanceStatus | null {
+  const key = cellKey(sessionId, studentId)
+  return key in drafts.value ? drafts.value[key] : saved.value[key] ?? null
+}
+
 function isPresent(sessionId: number, studentId: number): boolean {
-  return marks.value[cellKey(sessionId, studentId)] === true
+  return cellStatus(sessionId, studentId) === 'present'
 }
 
 async function loadClasses(quarter = selectedQuarter.value): Promise<void> {
@@ -785,16 +776,18 @@ async function loadStudents(): Promise<void> {
   const classGroup = classroomId.value
   if (!classGroup) return
 
-  sheetLoading.value = true
+  const sheet = saved.value
+  pendingLoads.value++
   loadError.value = null
   try {
     const { data } = await getClassStudentsApi(classGroup)
-    students.value = data.students ?? []
+    if (sheet === saved.value) students.value = data.students ?? []
   } catch {
+    if (sheet !== saved.value) return
     students.value = []
     loadError.value = t('attendance.loadFailed')
   } finally {
-    sheetLoading.value = false
+    pendingLoads.value--
   }
 }
 
@@ -806,7 +799,8 @@ async function loadSchedules(): Promise<void> {
     console.log('No class group or quarter selected, skipping schedule load.')
     return
   }
-  sheetLoading.value = true
+  const sheet = saved.value
+  pendingLoads.value++
   sheetError.value = null
   const filters = {
     class_group: classGroup,
@@ -820,16 +814,22 @@ async function loadSchedules(): Promise<void> {
   }
   try {
     const { data } = await getSubjectSchedulesApi(filters)
-    ownedSessions.value = await loadOwnedSessions(data, filters)
+    const [owned, rosters] = await Promise.all([
+      loadOwnedSessions(data, filters),
+      loadSubgroupStudents(data, classGroup),
+    ])
+    if (sheet !== saved.value) return
+    ownedSessions.value = owned
+    subgroupStudents.value = rosters
     schedules.value = data
-    await loadSubgroupStudents()
   } catch {
+    if (sheet !== saved.value) return
     schedules.value = []
     ownedSessions.value = null
     subgroupStudents.value = {}
     sheetError.value = t('attendance.loadFailed')
   } finally {
-    sheetLoading.value = false
+    pendingLoads.value--
   }
 }
 
@@ -856,22 +856,16 @@ async function loadOwnedSessions(
  * part of the class attends one, so its column is theirs alone — the rest of the
  * register would otherwise invite marks for students who were never there.
  *
- * A subgroup whose roster we may not read is left out of the map, and its column
- * then covers the whole class rather than silently emptying.
+ * A subgroup whose roster is unavailable has no editable cells.
  */
-async function loadSubgroupStudents(): Promise<void> {
-  const own = classroomId.value
+async function loadSubgroupStudents(schedules: SubjectSchedule[], own: number) {
   const ids = [
     ...new Set(
-      schedules.value
+      schedules
         .map(schedule => schedule.class_group_id)
         .filter((id): id is number => id != null && id !== own),
     ),
   ]
-  if (!ids.length) {
-    subgroupStudents.value = {}
-    return
-  }
   const rosters: Record<number, Set<number>> = {}
   await Promise.all(
     ids.map(async id => {
@@ -883,45 +877,41 @@ async function loadSubgroupStudents(): Promise<void> {
       }
     }),
   )
-  subgroupStudents.value = rosters
+  return rosters
 }
 
 /**
  * Attendance is fetched per lesson, so one day is one request per column.
  * Days with unsubmitted edits are left alone rather than overwritten.
  */
+let dayLoad = 0
 async function loadDay(): Promise<void> {
+  const request = ++dayLoad
+  const sheet = saved.value
   const date = selectedDay.value
   // Other teachers' lessons are fetched too — they're displayed, just not editable.
   const lessons = scheduledLessons.value
-  if (!date || !lessons.length || unsavedDays.value.has(date)) return
+  if (!date || !lessons.length) return
+  if (hasUnsavedChanges.value) {
+    sheetError.value = null
+    return
+  }
 
-  sheetLoading.value = true
+  pendingLoads.value++
   sheetError.value = null
   try {
-    const responses = await Promise.all(
-      lessons.map(lesson =>
-        getSessionAttendanceApi(lesson.sessionId, { date, page_size: PAGE_SIZE }),
-      ),
-    )
-    const nextMarks = { ...marks.value }
-    const nextSaved = { ...saved.value }
-    for (const key of Object.keys(nextMarks)) if (key.startsWith(`${date}|`)) delete nextMarks[key]
-    for (const key of Object.keys(nextSaved)) if (key.startsWith(`${date}|`)) delete nextSaved[key]
-    responses.forEach(({ data }, index) => {
-      const { sessionId } = lessons[index]
-      for (const record of data) {
-        const key = cellKey(sessionId, record.student, date)
-        nextSaved[key] = { id: record.id, status: record.status }
-        nextMarks[key] = record.status === 'present'
-      }
-    })
-    marks.value = nextMarks
-    saved.value = nextSaved
+    const responses = await Promise.all(lessons.map(lesson => getSessionDayMarks(lesson.sessionId, date)))
+    if (request !== dayLoad || sheet !== saved.value) return
+    for (const key of Object.keys(sheet)) {
+      if (key.startsWith(date + '|')) delete sheet[key]
+    }
+    for (const records of responses) {
+      for (const record of records) sheet[cellKey(record.session, record.student, date)] = record.status
+    }
   } catch {
-    sheetError.value = t('attendance.loadFailed')
+    if (request === dayLoad && sheet === saved.value) sheetError.value = t('attendance.loadFailed')
   } finally {
-    sheetLoading.value = false
+    pendingLoads.value--
   }
 }
 
@@ -954,9 +944,8 @@ watch(classroomId, (next, previous) => {
   if (classesLoading.value || next === previous) return
   // Marks belong to the class that was on screen — keeping them would both show
   // the wrong sheet and make `loadDay` skip the new class's dates as "unsaved".
-  marks.value = {}
+  drafts.value = {}
   saved.value = {}
-  unsavedDays.value = new Set()
   loadStudents()
   loadSchedules()
 })
@@ -965,9 +954,8 @@ watch(selectedQuarter, async (next, previous) => {
   if (classesLoading.value || next === previous) return
   schedules.value = []
   students.value = []
-  marks.value = {}
+  drafts.value = {}
   saved.value = {}
-  unsavedDays.value = new Set()
   await loadClasses(next)
   await Promise.all([loadStudents(), loadSchedules()])
 })
@@ -998,122 +986,85 @@ watch(dayKey, () => {
   loadDay()
 })
 
-function markDirty(): void {
-  unsavedDays.value = new Set(unsavedDays.value).add(selectedDay.value)
+function setMark(sessionId: number, studentId: number, status: AttendanceStatus | null): void {
+  const key = cellKey(sessionId, studentId)
+  if (status === (saved.value[key] ?? null)) delete drafts.value[key]
+  else drafts.value[key] = status
 }
 
-function setPresent(sessionId: number, studentId: number, value: boolean): void {
-  marks.value = { ...marks.value, [cellKey(sessionId, studentId)]: value }
-  markDirty()
-}
-
-function toggleColumn(lesson: DayLesson, value: boolean): void {
-  const next = { ...marks.value }
+function toggleColumn(lesson: DayLesson, present: boolean): void {
   for (const student of lessonStudents(lesson)) {
-    next[cellKey(lesson.sessionId, student.student_id)] = value
+    setMark(lesson.sessionId, student.student_id, present ? 'present' : null)
   }
-  marks.value = next
-  markDirty()
 }
 
-/** Marks every markable lesson of the selected day for one student. */
-function toggleRow(studentId: number, value: boolean): void {
-  const next = { ...marks.value }
+function toggleRow(studentId: number, present: boolean): void {
   for (const lesson of editableLessonsOf(studentId)) {
-    next[cellKey(lesson.sessionId, studentId)] = value
+    setMark(lesson.sessionId, studentId, present ? 'present' : null)
   }
-  marks.value = next
-  markDirty()
 }
 
-function setAllForDay(value: boolean): void {
-  const next = { ...marks.value }
-  for (const lesson of editableLessons.value) {
-    for (const student of lessonStudents(lesson)) {
-      next[cellKey(lesson.sessionId, student.student_id)] = value
-    }
-  }
-  marks.value = next
-  markDirty()
+function setAllForDay(present: boolean): void {
+  for (const lesson of editableLessons.value) toggleColumn(lesson, present)
 }
 
-const hasUnsavedChanges = computed(() => unsavedDays.value.has(selectedDay.value))
-
-const canSubmit = computed(
+const canMark = computed(
   () =>
     !submitting.value &&
     !sheetLoading.value &&
     !sheetError.value &&
-    hasUnsavedChanges.value &&
     classroomId.value !== null &&
     students.value.length > 0 &&
     editableLessons.value.length > 0,
 )
+const canSubmit = computed(() => canMark.value && hasUnsavedChanges.value)
 
-/** Small pool so a full sheet doesn't fire hundreds of requests at once. */
-async function runQueued(tasks: Array<() => Promise<unknown>>): Promise<{ failed: number; forbidden: boolean }> {
-  let cursor = 0
-  let failed = 0
-  let forbidden = false
-  const workers = Array.from({ length: Math.min(WRITE_CONCURRENCY, tasks.length) }, async () => {
-    while (cursor < tasks.length) {
-      const task = tasks[cursor]
-      cursor += 1
-      try {
-        await task()
-      } catch (error) {
-        failed += 1
-        forbidden ||= isForbiddenError(error)
-      }
-    }
-  })
-  await Promise.all(workers)
-  return { failed, forbidden }
-}
-
-/**
- * There is no bulk write, so the day is saved cell by cell: rows that don't
- * exist yet are created, rows whose status changed are patched, the rest skipped.
- */
 async function submitDay(): Promise<void> {
-  if (!canSubmit.value || classroomId.value === null) return
+  if (!canSubmit.value) return
   const date = selectedDay.value
-  submitting.value = true
-
-  const tasks: Array<() => Promise<unknown>> = []
+  const sheet = saved.value
+  const edits = drafts.value
+  const batches = new Map<number, { label: string; marks: AttendanceMark[] }>()
   for (const lesson of editableLessons.value) {
-    // A subgroup's lesson is submitted for its own students only — a row for
-    // anyone else would be an absence the class never owed.
-    for (const student of lessonStudents(lesson)) {
-      const key = cellKey(lesson.sessionId, student.student_id, date)
-      const status: AttendanceStatus = marks.value[key] ? 'present' : 'absent'
-      const existing = saved.value[key]
-      if (!existing) {
-        tasks.push(() =>
-          createSessionAttendanceApi(lesson.sessionId, {
-            student: student.student_id,
-            date,
-            status,
-          }),
-        )
-      } else if (existing.status !== status) {
-        tasks.push(() => updateAttendanceRecordApi(existing.id, { status }))
+    if (lesson.offeringId === null) continue
+    for (const { student_id } of lessonStudents(lesson)) {
+      const key = cellKey(lesson.sessionId, student_id, date)
+      if (!(key in edits)) continue
+      let batch = batches.get(lesson.offeringId)
+      if (!batch) {
+        const label = [lesson.subjectName, lesson.groupName].filter(Boolean).join(' · ')
+        batch = { label, marks: [] }
+        batches.set(lesson.offeringId, batch)
       }
+      batch.marks.push({ session: lesson.sessionId, student: student_id, status: edits[key] })
     }
   }
 
-  const { failed, forbidden } = await runQueued(tasks)
-  submitting.value = false
-
-  // Clear the flag first so the reload below is allowed to overwrite the day.
-  const remaining = new Set(unsavedDays.value)
-  remaining.delete(date)
-  unsavedDays.value = remaining
-  await loadDay()
-
-  if (forbidden) toast.error(t('permissions.outsideTeachingPeriod'))
-  else if (failed) toast.error(t('attendance.submitFailed'), t('attendance.submitPartial', { n: failed }))
-  else toast.success(t('attendance.submitted'), formatDayMonth(date))
+  submitting.value = true
+  try {
+    const failed = await Promise.all(Array.from(batches, async ([offeringId, batch]) => {
+      try {
+        const { data } = await saveOfferingAttendanceApi(offeringId, date, batch.marks)
+        for (const mark of data) {
+          const key = cellKey(mark.session, mark.student, date)
+          if (mark.status === null) delete sheet[key]
+          else sheet[key] = mark.status
+          delete edits[key]
+        }
+        return null
+      } catch {
+        return batch.label
+      }
+    }))
+    const labels = failed.filter(label => label !== null)
+    if (labels.length) {
+      toast.error(t('attendance.submitFailed'), t('attendance.unsavedOfferings', { offerings: labels.join(', ') }))
+    } else {
+      toast.success(t('attendance.submitted'), formatDayMonth(date))
+    }
+  } finally {
+    submitting.value = false
+  }
 }
 
 function isColumnFull(lesson: DayLesson): boolean {
