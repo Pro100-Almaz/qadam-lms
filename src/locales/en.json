@@ -7,8 +7,7 @@
             "attendance": "No scheduled lessons",
             "grading": "No assignments"
         },
-        "missingDates": "Quarter dates unavailable",
-        "unknownAuthor": "Some entries have no recorded author and cannot be credited to a teacher."
+        "missingDates": "Quarter dates unavailable"
     },
     "app": {
         "name": "Qadam LMS",

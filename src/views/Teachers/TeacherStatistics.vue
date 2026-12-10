@@ -66,9 +66,6 @@
           <div v-if="data.overall[metric].available" aria-hidden="true" class="flex justify-between border-t border-gray-200 pt-1 text-xs tabular-nums text-gray-500 dark:border-gray-700 dark:text-gray-400">
             <span>0%</span><span>50%</span><span>100%</span>
           </div>
-          <p v-if="data.overall[metric].unknown_author" class="mt-4 flex gap-2 text-xs text-gray-500 dark:text-gray-400">
-            <Info aria-hidden="true" class="size-4 shrink-0" />{{ t('teacherStats.unknownAuthor') }}
-          </p>
         </div>
       </section>
     </div>
@@ -78,7 +75,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CalendarDays, CalendarCheck, ClipboardCheck, Info } from 'lucide-vue-next'
+import { CalendarDays, CalendarCheck, ClipboardCheck } from 'lucide-vue-next'
 import StatePanel from '@/components/analytics/StatePanel.vue'
 import { getTeacherStatistics, type Fulfillment, type TeacherStatistics } from '@/api/teachers'
 
