@@ -8,6 +8,8 @@
       </div>
     </div>
 
+    <ParentAccessBlockedNotice v-else-if="blocked" />
+
     <!-- Error -->
     <div v-else-if="error" class="flex flex-col items-center justify-center py-24 gap-4">
       <div class="flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-500/10">
@@ -84,6 +86,8 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { AlertCircle, RefreshCw } from 'lucide-vue-next'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
+import ParentAccessBlockedNotice from '@/components/common/ParentAccessBlockedNotice.vue'
+import { isParentAccessBlocked } from '@/api/client'
 import Breadcrumb from '@/components/ui/Breadcrumb.vue'
 import SubjectHeroHeader from '@/components/parentSubject/SubjectHeroHeader.vue'
 import SubjectQuarterSelector from '@/components/parentSubject/SubjectQuarterSelector.vue'
@@ -98,6 +102,7 @@ import { useQuarterStore } from '@/stores/quarter'
 
 const route = useRoute()
 const { t } = useI18n()
+const blocked = ref(false)
 
 const loading = ref(true)
 const error = ref<string | null>(null)
@@ -142,10 +147,12 @@ async function fetchDetail() {
   }
   loading.value = true
   error.value = null
+  blocked.value = false
   try {
     const { data } = await getMyChildSubjectDetailApi(childId.value, subjectId.value)
     detail.value = data
   } catch (err: unknown) {
+    blocked.value = isParentAccessBlocked(err)
     const status = (err as { response?: { status?: number } })?.response?.status
     if (status === 404) {
       error.value = t('parentChildSubject.notLinked')

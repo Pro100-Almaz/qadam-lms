@@ -43,6 +43,10 @@
         "school": "Qadam School",
         "tagline": "Learning Management System"
     },
+    "parentAccess": {
+        "title": "Access restricted",
+        "blocked": "Access is temporarily restricted due to an outstanding balance."
+    },
     "permissions": {
         "outsideTeachingPeriod": "You do not have permission to modify this quarter.",
         "itemReadOnly": "This quarter is available read-only.",

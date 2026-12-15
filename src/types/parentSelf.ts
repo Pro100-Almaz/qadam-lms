@@ -7,8 +7,10 @@ export interface ParentChild {
   avatar: string | null
   class_group_name: string | null
   school_group: string | null
-  student_total_grade: number
+  student_total_grade: number | null
   quarter_grades: Record<string, number | null>
+  access_blocked: boolean
+  access_blocked_message: string | null
 }
 
 

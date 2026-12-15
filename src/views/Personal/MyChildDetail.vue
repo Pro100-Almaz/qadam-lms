@@ -6,7 +6,9 @@
         :crumbs="[{ label: t('nav.myChildren'), to: '/my-children' }, ...(fullName ? [{ label: fullName }] : [])]"
       />
 
-      <StatePanel v-if="loading || error" :loading="loading" :error="error" @retry="fetchStudent" />
+      <ParentAccessBlockedNotice v-if="blocked" />
+
+      <StatePanel v-else-if="loading || error" :loading="loading" :error="error" @retry="fetchStudent" />
 
       <template v-else-if="student">
         <StudentHeader :student="student" :loading="false" />
@@ -30,6 +32,8 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import Breadcrumb from '@/components/ui/Breadcrumb.vue'
+import ParentAccessBlockedNotice from '@/components/common/ParentAccessBlockedNotice.vue'
+import { isParentAccessBlocked } from '@/api/client'
 import StatePanel from '@/components/analytics/StatePanel.vue'
 import StudentHeader from '@/components/students/detail/profile/StudentHeader.vue'
 import StudentDetailBody from '@/components/students/detail/StudentDetailBody.vue'
@@ -38,6 +42,7 @@ import type { StudentDetail } from '@/types/student'
 
 const { t } = useI18n()
 const route = useRoute()
+const blocked = ref(false)
 
 const loading = ref(true)
 const error = ref('')
@@ -67,11 +72,13 @@ async function fetchStudent() {
   }
   loading.value = true
   error.value = ''
+  blocked.value = false
   try {
     const { data } = await getMyChildDetailApi(pk)
     if (id === requestId) student.value = data
   } catch (err) {
     if (id !== requestId) return
+    blocked.value = isParentAccessBlocked(err)
     console.error('Child failed to load', err)
     error.value = messageFor(err)
   } finally {

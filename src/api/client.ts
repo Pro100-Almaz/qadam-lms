@@ -46,6 +46,12 @@ export function unwrapPaginated<T>(data: ListResponse<T>): PaginatedResponse<T> 
   return data as PaginatedResponse<T>
 }
 
+/** True when an API error is the school's "unpaid balance" block on a parent. */
+export function isParentAccessBlocked(err: unknown): boolean {
+  const res = (err as { response?: { status?: number; data?: { code?: string } } })?.response
+  return res?.status === 403 && res.data?.code === 'parent_access_blocked'
+}
+
 // ─── Request interceptor ──────────────────────────────────────────────────────
 
 api.interceptors.request.use((config) => {
@@ -126,6 +132,7 @@ api.interceptors.response.use(
     // Lazy import to avoid circular dependency at module load time
     import('@/composables/useToast').then(({ useToast }) => {
       const { error: showError } = useToast()
+      const blocked = isParentAccessBlocked(error)
 
       if (error.response) {
         const status = error.response.status
@@ -133,6 +140,11 @@ api.interceptors.response.use(
         if (status === 401) return
         if (status === 429) {
           showError('Too many requests', 'Please wait and try again')
+        } else if (blocked) {
+          // /parents/me/ pages render the notice themselves.
+          if (!String(error.config?.url ?? '').startsWith('/parents/me/')) {
+            showError(String(i18n.global.t('parentAccess.blocked')))
+          }
         } else if (status === 403) {
           showError(String(i18n.global.t('permissions.outsideTeachingPeriod')))
         } else if (status >= 500) {
