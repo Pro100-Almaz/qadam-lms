@@ -2,7 +2,7 @@
   "name": "tailadmin-vue-pro-2.0.1",
   "version": "2.0.2",
   "private": true,
-  "type": "module", 
+  "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "run-p type-check \"build-only {@}\" --",
@@ -21,6 +21,7 @@
     "@fullcalendar/vue3": "^6.1.15",
     "@tailwindcss/forms": "^0.5.10",
     "@tailwindcss/typography": "^0.5.16",
+    "@vercel/analytics": "^2.0.1",
     "apexcharts": "^4.4.0",
     "axios": "^1.15.2",
     "dropzone": "^6.0.0-beta.2",
