@@ -126,6 +126,7 @@ api.interceptors.response.use(
     // Lazy import to avoid circular dependency at module load time
     import('@/composables/useToast').then(({ useToast }) => {
       const { error: showError } = useToast()
+      const blocked = error.response?.status === 403 && error.response.data?.code === 'parent_access_blocked'
 
       if (error.response) {
         const status = error.response.status
@@ -133,6 +134,11 @@ api.interceptors.response.use(
         if (status === 401) return
         if (status === 429) {
           showError('Too many requests', 'Please wait and try again')
+        } else if (blocked) {
+          showError(String(i18n.global.t('parentAccess.blocked')))
+          import('@/stores/parentAccess').then(({ useParentAccessStore }) => {
+            useParentAccessStore().blocked = true
+          })
         } else if (status === 403) {
           showError(String(i18n.global.t('permissions.outsideTeachingPeriod')))
         } else if (status >= 500) {

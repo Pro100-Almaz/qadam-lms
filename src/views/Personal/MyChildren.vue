@@ -11,6 +11,8 @@
         </p>
       </div>
 
+      <ParentAccessBlockedNotice v-if="parentAccess.blocked" />
+
       <!-- Loading -->
       <div v-if="loading" class="flex items-center justify-center py-24">
         <div class="flex flex-col items-center gap-3">
@@ -32,11 +34,13 @@
 
       <!-- Children grid -->
       <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <router-link
+        <component
+          :is="child.access_blocked ? 'div' : 'router-link'"
           v-for="child in children"
           :key="child.id"
-          :to="`/my-children/${child.id}`"
-          class="group flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-theme-xs transition-shadow hover:shadow-theme-md dark:border-gray-800 dark:bg-gray-900"
+          v-bind="child.access_blocked ? { 'aria-disabled': 'true' } : { to: `/my-children/${child.id}` }"
+          class="group flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-theme-xs transition-shadow dark:border-gray-800 dark:bg-gray-900"
+          :class="child.access_blocked ? 'opacity-70' : 'hover:shadow-theme-md'"
         >
           <!-- Avatar + name -->
           <div class="flex items-start gap-4">
@@ -67,6 +71,7 @@
             </div>
           </div>
 
+          <template v-if="!child.access_blocked">
           <!-- Divider -->
           <div class="h-px bg-gray-100 dark:bg-gray-800"></div>
 
@@ -91,7 +96,8 @@
               </span>
             </div>
           </div>
-        </router-link>
+          </template>
+        </component>
       </div>
     </div>
   </AdminLayout>
@@ -103,9 +109,12 @@ import { useI18n } from 'vue-i18n'
 import { GraduationCap } from 'lucide-vue-next'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import { getMyChildrenApi } from '@/api/parentSelf'
+import ParentAccessBlockedNotice from '@/components/common/ParentAccessBlockedNotice.vue'
+import { useParentAccessStore } from '@/stores/parentAccess'
 import type { ParentChild } from '@/types/parentSelf'
 
 const { t } = useI18n()
+const parentAccess = useParentAccessStore()
 
 const children = ref<ParentChild[]>([])
 const loading = ref(true)
@@ -139,6 +148,7 @@ async function fetchChildren() {
   try {
     const { data } = await getMyChildrenApi()
     children.value = data
+    parentAccess.blocked = data.some((c) => c.access_blocked)
   } catch {
     children.value = []
   } finally {
