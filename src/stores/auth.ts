@@ -6,7 +6,6 @@ import type { User, UserRole } from '@/types/auth'
 import type { SelectableUserRole } from '@/types/auth'
 import { getActiveRoles, getAvailableRoles, normalizeSelectableRole } from '@/utils/roles'
 import axios from 'axios'
-import { useParentAccessStore } from '@/stores/parentAccess'
 
 const ACTIVE_ROLE_STORAGE_KEY = 'qadam-lms.active-role'
 
@@ -108,7 +107,6 @@ export const useAuthStore = defineStore('auth', () => {
     removeStoredActiveRole()
     setAccessToken(null)
     localStorage.removeItem('refresh_token')
-    useParentAccessStore().blocked = false
   }
 
   async function fetchCurrentUser() {

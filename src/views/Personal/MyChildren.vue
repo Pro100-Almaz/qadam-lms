@@ -11,7 +11,7 @@
         </p>
       </div>
 
-      <ParentAccessBlockedNotice v-if="parentAccess.blocked" />
+      <ParentAccessBlockedNotice v-if="children.some((c) => c.access_blocked)" />
 
       <!-- Loading -->
       <div v-if="loading" class="flex items-center justify-center py-24">
@@ -38,7 +38,7 @@
           :is="child.access_blocked ? 'div' : 'router-link'"
           v-for="child in children"
           :key="child.id"
-          v-bind="child.access_blocked ? { 'aria-disabled': 'true' } : { to: `/my-children/${child.id}` }"
+          v-bind="child.access_blocked ? {} : { to: `/my-children/${child.id}` }"
           class="group flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-theme-xs transition-shadow dark:border-gray-800 dark:bg-gray-900"
           :class="child.access_blocked ? 'opacity-70' : 'hover:shadow-theme-md'"
         >
@@ -110,11 +110,9 @@ import { GraduationCap } from 'lucide-vue-next'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import { getMyChildrenApi } from '@/api/parentSelf'
 import ParentAccessBlockedNotice from '@/components/common/ParentAccessBlockedNotice.vue'
-import { useParentAccessStore } from '@/stores/parentAccess'
 import type { ParentChild } from '@/types/parentSelf'
 
 const { t } = useI18n()
-const parentAccess = useParentAccessStore()
 
 const children = ref<ParentChild[]>([])
 const loading = ref(true)
@@ -148,7 +146,6 @@ async function fetchChildren() {
   try {
     const { data } = await getMyChildrenApi()
     children.value = data
-    parentAccess.blocked = data.some((c) => c.access_blocked)
   } catch {
     children.value = []
   } finally {

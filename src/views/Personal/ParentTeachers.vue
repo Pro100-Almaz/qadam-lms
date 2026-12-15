@@ -8,7 +8,7 @@
       </div>
     </div>
 
-    <ParentAccessBlockedNotice v-else-if="parentAccess.blocked" />
+    <ParentAccessBlockedNotice v-else-if="blocked" />
 
     <!-- Content -->
     <div v-else class="space-y-6">
@@ -100,13 +100,13 @@ import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Users, GraduationCap } from 'lucide-vue-next'
 import ParentAccessBlockedNotice from '@/components/common/ParentAccessBlockedNotice.vue'
-import { isParentAccessBlocked, useParentAccessStore } from '@/stores/parentAccess'
+import { isParentAccessBlocked } from '@/api/client'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import { getParentTeachersApi } from '@/api/parentSelf'
 import type { ParentTeacher } from '@/types/parentSelf'
 
 const { t } = useI18n()
-const parentAccess = useParentAccessStore()
+const blocked = ref(false)
 
 const teachers = ref<ParentTeacher[]>([])
 const loading = ref(true)
@@ -136,11 +136,12 @@ function initials(fullName: string): string {
 
 async function fetchTeachers() {
   loading.value = true
+  blocked.value = false
   try {
     const { data } = await getParentTeachersApi()
     teachers.value = data
   } catch (err) {
-    if (isParentAccessBlocked(err)) parentAccess.blocked = true
+    blocked.value = isParentAccessBlocked(err)
     teachers.value = []
   } finally {
     loading.value = false

@@ -6,7 +6,7 @@
         :crumbs="[{ label: t('nav.myChildren'), to: '/my-children' }, ...(fullName ? [{ label: fullName }] : [])]"
       />
 
-      <ParentAccessBlockedNotice v-if="parentAccess.blocked" />
+      <ParentAccessBlockedNotice v-if="blocked" />
 
       <StatePanel v-else-if="loading || error" :loading="loading" :error="error" @retry="fetchStudent" />
 
@@ -33,7 +33,7 @@ import { useI18n } from 'vue-i18n'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import Breadcrumb from '@/components/ui/Breadcrumb.vue'
 import ParentAccessBlockedNotice from '@/components/common/ParentAccessBlockedNotice.vue'
-import { isParentAccessBlocked, useParentAccessStore } from '@/stores/parentAccess'
+import { isParentAccessBlocked } from '@/api/client'
 import StatePanel from '@/components/analytics/StatePanel.vue'
 import StudentHeader from '@/components/students/detail/profile/StudentHeader.vue'
 import StudentDetailBody from '@/components/students/detail/StudentDetailBody.vue'
@@ -42,7 +42,7 @@ import type { StudentDetail } from '@/types/student'
 
 const { t } = useI18n()
 const route = useRoute()
-const parentAccess = useParentAccessStore()
+const blocked = ref(false)
 
 const loading = ref(true)
 const error = ref('')
@@ -72,12 +72,13 @@ async function fetchStudent() {
   }
   loading.value = true
   error.value = ''
+  blocked.value = false
   try {
     const { data } = await getMyChildDetailApi(pk)
     if (id === requestId) student.value = data
   } catch (err) {
     if (id !== requestId) return
-    if (isParentAccessBlocked(err)) parentAccess.blocked = true
+    blocked.value = isParentAccessBlocked(err)
     console.error('Child failed to load', err)
     error.value = messageFor(err)
   } finally {
