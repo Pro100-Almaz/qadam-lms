@@ -783,7 +783,6 @@
         "gradeFor": "Quarter grade for {student}",
         "estimate": "Est. {percent}%",
         "gradeRange": "Grades must be whole numbers from {min} to {max}.",
-        "ungradedNote": "Ungraded assignments count as zero toward the estimate.",
         "submit": "Submit grades",
         "submitting": "Submitting...",
         "submitted": "Quarter grades saved",
