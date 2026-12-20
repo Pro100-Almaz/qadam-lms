@@ -330,10 +330,7 @@
                               {{ formatPercent(contribution(student, assignment, group)) }}%
                             </span>
                           </template>
-                          <template v-else>
-                            <span class="block text-sm text-gray-300 dark:text-gray-600">—</span>
-                            <span class="block text-[11px] tabular-nums text-gray-300 dark:text-gray-600">0%</span>
-                          </template>
+                          <span v-else class="block text-sm text-gray-300 dark:text-gray-600">—</span>
                         </td>
                       </template>
 
@@ -377,17 +374,13 @@
                           class="mt-1 block text-[11px] font-medium tabular-nums"
                           :class="weightsValid ? estimateTone(estimate(student)) : 'text-gray-400'"
                         >
-                          {{ t('quarterGrades.estimate', { percent: weightsValid ? formatPercent(estimate(student)) : '—' }) }}
+                          {{ t('quarterGrades.estimate', { percent: weightsValid ? formatEstimate(estimate(student)) : '—' }) }}
                         </span>
                       </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-
-              <p v-if="groups.length" class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-                {{ t('quarterGrades.ungradedNote') }}
-              </p>
             </template>
           </div>
 
@@ -570,6 +563,11 @@ import { getTeacherOfferingsApi } from '@/api/teacherDashboard'
  * weight to enter — and each student's weighted percentage is estimated live.
  * Within a category every assignment counts equally, whatever its max points:
  * a cell shows the points and, under them, how much of the 100% they earned.
+ *
+ * An assignment a student has no mark for is left out of that student's
+ * estimate: its weight moves to their marked ones in the same category, or, if
+ * the whole category is unmarked, to their other categories. An entered 0 is a
+ * mark and counts.
  *
  * The estimate only advises, and the weights are not saved anywhere. What is
  * saved is the grade the teacher types, through `/offerings/{id}/quarter-grades/`.
@@ -1035,19 +1033,47 @@ function resetWeights() {
   weights.value = Object.fromEntries(codes.map((code, index) => [code, index === codes.length - 1 ? last : share]))
 }
 
+/** One assignment's share of the 100% for a student with every mark in. */
 function assignmentWeight(group: CategoryGroup): number {
   const weight = parseWeight(group.category.code)
   return Number.isFinite(weight) ? weight / group.assignments.length : 0
 }
 
-/** Share of the 100% this mark earned. A missing mark earns nothing. */
+function markedCount(student: SheetStudent, group: CategoryGroup): number {
+  return group.assignments.filter(assignment => student.grades[assignment.id] != null).length
+}
+
+/** Total weight of the categories this student has at least one mark in. */
+function countedWeight(student: SheetStudent): number {
+  return groups.value.reduce((sum, group) => {
+    const weight = parseWeight(group.category.code)
+    return Number.isFinite(weight) && markedCount(student, group) > 0 ? sum + weight : sum
+  }, 0)
+}
+
+/**
+ * One marked assignment's share of the 100% for this student: the category's
+ * weight split over their marked assignments only, scaled up to cover any
+ * category they have no marks in.
+ */
+function markedAssignmentWeight(student: SheetStudent, group: CategoryGroup): number {
+  const weight = parseWeight(group.category.code)
+  const marked = markedCount(student, group)
+  const counted = countedWeight(student)
+  if (!Number.isFinite(weight) || !marked || !counted) return 0
+  return (weight / marked) * (weightSum.value / counted)
+}
+
+/** Share of the 100% this mark earned. */
 function contribution(student: SheetStudent, assignment: SheetAssignment, group: CategoryGroup): number {
   const points = student.grades[assignment.id]
   if (points == null || !assignment.max_grade) return 0
-  return (points / assignment.max_grade) * assignmentWeight(group)
+  return (points / assignment.max_grade) * markedAssignmentWeight(student, group)
 }
 
-function estimate(student: SheetStudent): number {
+/** `null` when the student has no mark that carries weight — nothing to estimate from. */
+function estimate(student: SheetStudent): number | null {
+  if (!countedWeight(student)) return null
   return groups.value.reduce(
     (sum, group) =>
       sum + group.assignments.reduce((inner, assignment) => inner + contribution(student, assignment, group), 0),
@@ -1076,16 +1102,18 @@ const GRADE_BADGES: Record<ScaleGrade, string> = {
  */
 const thresholds = ref<Thresholds>({ 5: 85, 4: 65, 3: 40, 2: 0 })
 
-/** `null` below the lowest threshold — no grade is suggested there. */
-function gradeFor(percent: number, scale: Thresholds): ScaleGrade | null {
+/** `null` without an estimate or below the lowest threshold — no grade is suggested there. */
+function gradeFor(percent: number | null, scale: Thresholds): ScaleGrade | null {
+  if (percent == null) return null
   return SCALE.find(grade => percent >= scale[grade]) ?? null
 }
 
-function suggestedGrade(percent: number): ScaleGrade | null {
+function suggestedGrade(percent: number | null): ScaleGrade | null {
   return gradeFor(percent, thresholds.value)
 }
 
-function estimateTone(percent: number): string {
+function estimateTone(percent: number | null): string {
+  if (percent == null) return 'text-gray-400'
   const grade = suggestedGrade(percent)
   if (grade === 5) return 'text-success-600 dark:text-success-400'
   if (grade === 4) return 'text-blue-light-600 dark:text-blue-light-400'
@@ -1095,6 +1123,10 @@ function estimateTone(percent: number): string {
 
 function formatPercent(value: number): string {
   return (Math.round(value * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 })
+}
+
+function formatEstimate(percent: number | null): string {
+  return percent == null ? '—' : formatPercent(percent)
 }
 
 // ─── Quarter grades ──────────────────────────────────────────────────────────
@@ -1199,7 +1231,8 @@ const fillCount = computed(() => {
 
 /**
  * Saves the thresholds and fills only the blanks, so nothing the teacher typed
- * is overwritten. A student below the lowest threshold stays blank.
+ * is overwritten. A student with no estimate, or below the lowest threshold,
+ * stays blank.
  */
 function applyFill() {
   const scale = draftThresholds.value
